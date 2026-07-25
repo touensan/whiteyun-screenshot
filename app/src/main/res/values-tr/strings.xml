@@ -32,6 +32,7 @@
     <string name="nav_history">Geçmiş</string>
     <string name="nav_settings">Ayarlar</string>
     <string name="enable_auto_scroll">Otomatik kaydırma</string>
+    <string name="enable_reverse_scroll">Ters kaydırma (aşağıdan yukarı)</string>
     <string name="enable_speed_mode">Hız modu</string>
     <string name="disable_auto_capture">Manuel kaydırma</string>
     <string name="auto_scroll_recommend">Tavsiye</string>

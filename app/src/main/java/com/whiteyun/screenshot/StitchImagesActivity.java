@@ -1,6 +1,7 @@
 package com.whiteyun.screenshot;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
@@ -51,6 +52,8 @@ public class StitchImagesActivity extends LocalizedActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ArrayList<Uri> imageUris = new ArrayList<>();
+    private final ArrayList<Integer> imageCropTops = new ArrayList<>();
+    private final ArrayList<Integer> imageCropBottoms = new ArrayList<>();
 
     private LinearLayout root;
     private LinearLayout list;
@@ -437,6 +440,7 @@ public class StitchImagesActivity extends LocalizedActivity {
 
         imageUris.clear();
         imageUris.addAll(picked);
+        resetImageCrops(picked.size());
         stitchPlan = null;
         currentSeam = 0;
         step = STEP_CONFIG;
@@ -510,6 +514,29 @@ public class StitchImagesActivity extends LocalizedActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        int cropTop = imageCropTop(index);
+        int cropBottom = imageCropBottom(index);
+        if (cropTop > 0 || cropBottom > 0) {
+            TextView cropInfo = new TextView(this);
+            cropInfo.setText(getString(R.string.c16_crop_top, cropTop)
+                    + " · " + getString(R.string.c16_crop_bottom, cropBottom));
+            cropInfo.setTextColor(0xff6b7280);
+            cropInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            textColumn.addView(cropInfo, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        if (allowReorder) {
+            Button crop = smallButton(R.string.c16_crop_title);
+            crop.setOnClickListener(view -> openImageCropEditor(index));
+            LinearLayout.LayoutParams cropParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    dp(40));
+            cropParams.topMargin = dp(4);
+            textColumn.addView(crop, cropParams);
+        }
+
         if (!allowReorder && stitchPlan != null && index > 0) {
             TextView seamInfo = new TextView(this);
             seamInfo.setText(getString(
@@ -552,12 +579,255 @@ public class StitchImagesActivity extends LocalizedActivity {
         }
     }
 
+    private void resetImageCrops(int count) {
+        imageCropTops.clear();
+        imageCropBottoms.clear();
+        for (int i = 0; i < count; i++) {
+            imageCropTops.add(0);
+            imageCropBottoms.add(0);
+        }
+    }
+
+    private int imageCropTop(int index) {
+        return index >= 0 && index < imageCropTops.size() ? imageCropTops.get(index) : 0;
+    }
+
+    private int imageCropBottom(int index) {
+        return index >= 0 && index < imageCropBottoms.size() ? imageCropBottoms.get(index) : 0;
+    }
+
+    private void openImageCropEditor(int index) {
+        if (busy || index < 0 || index >= imageUris.size()) {
+            return;
+        }
+        Uri uri = imageUris.get(index);
+        setBusy(true);
+        setStatus(R.string.c9_status_analyzing);
+        worker.execute(() -> {
+            Bitmap preview = null;
+            try {
+                int sourceHeight = readImageBounds(uri).outHeight;
+                preview = getContentResolver().loadThumbnail(uri, new Size(720, 1200), null);
+                if (preview == null) {
+                    throw new IOException(getString(R.string.error_image_decode));
+                }
+                Bitmap ready = preview;
+                preview = null;
+                mainHandler.post(() -> {
+                    setBusy(false);
+                    if (isFinishing() || isDestroyed()
+                            || index >= imageUris.size()
+                            || !uri.equals(imageUris.get(index))) {
+                        ready.recycle();
+                        return;
+                    }
+                    showImageCropEditor(index, sourceHeight, ready);
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    setStatus(getString(R.string.c5_status_failed, exception.getMessage()));
+                    setBusy(false);
+                });
+            } catch (OutOfMemoryError error) {
+                mainHandler.post(() -> {
+                    setStatus(getString(
+                            R.string.c5_status_failed,
+                            getString(R.string.c5_status_memory_limit)));
+                    setBusy(false);
+                });
+            } finally {
+                if (preview != null) {
+                    preview.recycle();
+                }
+            }
+        });
+    }
+
+    private void showImageCropEditor(int index, int sourceHeight, Bitmap previewBitmap) {
+        int safeHeight = Math.max(1, sourceHeight);
+        int initialTop = Math.min(imageCropTop(index), safeHeight - 1);
+        int initialBottom = Math.min(imageCropBottom(index), safeHeight - initialTop - 1);
+        int[] working = {initialTop, initialBottom};
+
+        LinearLayout editor = new LinearLayout(this);
+        editor.setOrientation(LinearLayout.VERTICAL);
+        editor.setPadding(dp(20), dp(8), dp(20), 0);
+
+        InputCropPreview preview = new InputCropPreview(
+                this,
+                previewBitmap,
+                safeHeight,
+                working[0],
+                working[1]);
+        preview.setContentDescription(getString(R.string.c16_crop_title));
+        editor.addView(preview, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(300)));
+
+        TextView topLabel = new TextView(this);
+        topLabel.setTextColor(0xff1f2937);
+        topLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        editor.addView(topLabel);
+        SeekBar topSeek = new SeekBar(this);
+        topSeek.setMax(safeHeight - 1);
+        topSeek.setProgress(working[0]);
+        editor.addView(topSeek);
+
+        TextView bottomLabel = new TextView(this);
+        bottomLabel.setTextColor(0xff1f2937);
+        bottomLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        editor.addView(bottomLabel);
+        SeekBar bottomSeek = new SeekBar(this);
+        bottomSeek.setMax(safeHeight - 1);
+        bottomSeek.setProgress(working[1]);
+        editor.addView(bottomSeek);
+
+        Runnable update = () -> {
+            topLabel.setText(getString(R.string.c16_crop_top, working[0]));
+            bottomLabel.setText(getString(R.string.c16_crop_bottom, working[1]));
+            preview.setCrop(working[0], working[1]);
+        };
+        topSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int safe = Math.min(progress, safeHeight - working[1] - 1);
+                if (safe != progress) {
+                    seekBar.setProgress(safe);
+                    return;
+                }
+                working[0] = safe;
+                update.run();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        bottomSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int safe = Math.min(progress, safeHeight - working[0] - 1);
+                if (safe != progress) {
+                    seekBar.setProgress(safe);
+                    return;
+                }
+                working[1] = safe;
+                update.run();
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+
+        Button reset = fullButton(R.string.c16_crop_reset);
+        reset.setOnClickListener(view -> {
+            working[0] = 0;
+            working[1] = 0;
+            topSeek.setProgress(0);
+            bottomSeek.setProgress(0);
+            update.run();
+        });
+        editor.addView(reset, fullButtonParams(8));
+        update.run();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.c16_crop_title) + " · " + (index + 1))
+                .setView(editor)
+                .setPositiveButton(android.R.string.ok, (ignored, which) -> {
+                    imageCropTops.set(index, working[0]);
+                    imageCropBottoms.set(index, working[1]);
+                    stitchPlan = null;
+                    currentSeam = 0;
+                    renderSelection();
+                    setStatus(getString(
+                            R.string.c16_status_crop_updated,
+                            working[0],
+                            working[1]));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnDismissListener(ignored -> previewBitmap.recycle());
+        dialog.show();
+    }
+
+    private static final class InputCropPreview extends View {
+        private final Bitmap bitmap;
+        private final int sourceHeight;
+        private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint maskPaint = new Paint();
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int cropTop;
+        private int cropBottom;
+
+        InputCropPreview(
+                Activity context,
+                Bitmap bitmap,
+                int sourceHeight,
+                int cropTop,
+                int cropBottom) {
+            super(context);
+            this.bitmap = bitmap;
+            this.sourceHeight = Math.max(1, sourceHeight);
+            this.cropTop = cropTop;
+            this.cropBottom = cropBottom;
+            maskPaint.setColor(0x99000000);
+            linePaint.setColor(0xffff7a00);
+            linePaint.setStrokeWidth(context.getResources().getDisplayMetrics().density * 2f);
+            setBackgroundColor(0xffe5e7eb);
+        }
+
+        void setCrop(int cropTop, int cropBottom) {
+            this.cropTop = cropTop;
+            this.cropBottom = cropBottom;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (bitmap.isRecycled() || getWidth() <= 0 || getHeight() <= 0) {
+                return;
+            }
+            float scale = Math.min(
+                    getWidth() / (float) bitmap.getWidth(),
+                    getHeight() / (float) bitmap.getHeight());
+            int width = Math.max(1, Math.round(bitmap.getWidth() * scale));
+            int height = Math.max(1, Math.round(bitmap.getHeight() * scale));
+            int left = (getWidth() - width) / 2;
+            int top = (getHeight() - height) / 2;
+            Rect destination = new Rect(left, top, left + width, top + height);
+            canvas.drawBitmap(bitmap, null, destination, bitmapPaint);
+
+            int topLine = top + Math.round(height * (cropTop / (float) sourceHeight));
+            int bottomLine = top + height
+                    - Math.round(height * (cropBottom / (float) sourceHeight));
+            canvas.drawRect(left, top, left + width, topLine, maskPaint);
+            canvas.drawRect(left, bottomLine, left + width, top + height, maskPaint);
+            canvas.drawLine(left, topLine, left + width, topLine, linePaint);
+            canvas.drawLine(left, bottomLine, left + width, bottomLine, linePaint);
+        }
+    }
+
     private void moveImage(int index, int delta) {
+        if (busy) {
+            return;
+        }
         int target = index + delta;
         if (target < 0 || target >= imageUris.size()) {
             return;
         }
         Collections.swap(imageUris, index, target);
+        Collections.swap(imageCropTops, index, target);
+        Collections.swap(imageCropBottoms, index, target);
         stitchPlan = null;
         currentSeam = 0;
         renderSelection();
@@ -579,8 +849,8 @@ public class StitchImagesActivity extends LocalizedActivity {
         worker.execute(() -> {
             ArrayList<Bitmap> bitmaps = new ArrayList<>();
             try {
-                for (Uri uri : imageUris) {
-                    bitmaps.add(decodeBitmap(uri));
+                for (int index = 0; index < imageUris.size(); index++) {
+                    bitmaps.add(decodeBitmap(index));
                 }
 
                 LongScreenshotStitcher.StitchPlan plan = LongScreenshotStitcher.analyze(bitmaps);
@@ -633,8 +903,8 @@ public class StitchImagesActivity extends LocalizedActivity {
         worker.execute(() -> {
             ArrayList<Bitmap> bitmaps = new ArrayList<>();
             try {
-                for (Uri uri : imageUris) {
-                    bitmaps.add(decodeBitmap(uri));
+                for (int index = 0; index < imageUris.size(); index++) {
+                    bitmaps.add(decodeBitmap(index));
                 }
 
                 int[] requestedOverlaps = overlapSnapshot;
@@ -684,7 +954,7 @@ public class StitchImagesActivity extends LocalizedActivity {
         setStatus(R.string.c5_status_stitching);
     }
 
-    private Bitmap decodeBitmap(Uri uri) throws IOException {
+    private BitmapFactory.Options readImageBounds(Uri uri) throws IOException {
         ContentResolver resolver = getContentResolver();
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
@@ -697,7 +967,13 @@ public class StitchImagesActivity extends LocalizedActivity {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw new IOException(getString(R.string.error_image_dimensions));
         }
+        return bounds;
+    }
 
+    private Bitmap decodeBitmap(int index) throws IOException {
+        Uri uri = imageUris.get(index);
+        ContentResolver resolver = getContentResolver();
+        BitmapFactory.Options bounds = readImageBounds(uri);
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
         options.inSampleSize = 1;
@@ -714,8 +990,59 @@ public class StitchImagesActivity extends LocalizedActivity {
             if (bitmap == null) {
                 throw new IOException(getString(R.string.error_image_decode));
             }
+            bitmap = applyInputCrop(
+                    bitmap,
+                    bounds.outHeight,
+                    imageCropTop(index),
+                    imageCropBottom(index));
             return cropSystemBars ? cropSystemBars(bitmap) : bitmap;
         }
+    }
+
+    static Rect scaledInputCrop(
+            int decodedWidth,
+            int decodedHeight,
+            int sourceHeight,
+            int cropTop,
+            int cropBottom) {
+        int safeWidth = Math.max(1, decodedWidth);
+        int safeHeight = Math.max(1, decodedHeight);
+        int safeSourceHeight = Math.max(1, sourceHeight);
+        int sourceTop = Math.max(0, Math.min(cropTop, safeSourceHeight - 1));
+        int sourceBottom = Math.max(
+                0,
+                Math.min(cropBottom, safeSourceHeight - sourceTop - 1));
+        int top = (int) Math.round(safeHeight * (sourceTop / (double) safeSourceHeight));
+        top = Math.max(0, Math.min(top, safeHeight - 1));
+        int bottom = (int) Math.round(safeHeight * (sourceBottom / (double) safeSourceHeight));
+        bottom = Math.max(0, Math.min(bottom, safeHeight - top - 1));
+        return new Rect(0, top, safeWidth, safeHeight - bottom);
+    }
+
+    private static Bitmap applyInputCrop(
+            Bitmap bitmap,
+            int sourceHeight,
+            int cropTop,
+            int cropBottom) {
+        Rect crop = scaledInputCrop(
+                bitmap.getWidth(),
+                bitmap.getHeight(),
+                sourceHeight,
+                cropTop,
+                cropBottom);
+        if (crop.top == 0 && crop.bottom == bitmap.getHeight()) {
+            return bitmap;
+        }
+        Bitmap cropped = Bitmap.createBitmap(
+                bitmap,
+                crop.left,
+                crop.top,
+                crop.width(),
+                crop.height());
+        if (cropped != bitmap) {
+            bitmap.recycle();
+        }
+        return cropped;
     }
 
     private Bitmap cropSystemBars(Bitmap bitmap) {
@@ -755,8 +1082,8 @@ public class StitchImagesActivity extends LocalizedActivity {
             Bitmap next = null;
             Bitmap preview = null;
             try {
-                previous = decodeBitmap(imageUris.get(seam - 1));
-                next = decodeBitmap(imageUris.get(seam));
+                previous = decodeBitmap(seam - 1);
+                next = decodeBitmap(seam);
                 preview = buildSeamPreview(previous, next, overlap);
                 Bitmap ready = preview;
                 preview = null;

@@ -32,6 +32,7 @@
     <string name="nav_history">Lịch sử</string>
     <string name="nav_settings">Cài đặt</string>
     <string name="enable_auto_scroll">Cuộn tự động</string>
+    <string name="enable_reverse_scroll">Cuộn ngược (từ dưới lên)</string>
     <string name="enable_speed_mode">Chế độ tốc độ</string>
     <string name="disable_auto_capture">Cuộn thủ công</string>
     <string name="auto_scroll_recommend">Đề xuất</string>

@@ -32,6 +32,7 @@
     <string name="nav_history">기록</string>
     <string name="nav_settings">설정</string>
     <string name="enable_auto_scroll">자동 스크롤</string>
+    <string name="enable_reverse_scroll">역방향 스크롤(아래에서 위로)</string>
     <string name="enable_speed_mode">속도 모드</string>
     <string name="disable_auto_capture">수동 스크롤</string>
     <string name="auto_scroll_recommend">추천</string>

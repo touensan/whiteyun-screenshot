@@ -32,6 +32,7 @@
     <string name="nav_history">Histórico</string>
     <string name="nav_settings">Configurações</string>
     <string name="enable_auto_scroll">Rolagem automática</string>
+    <string name="enable_reverse_scroll">Rolagem reversa (de baixo para cima)</string>
     <string name="enable_speed_mode">Modo de velocidade</string>
     <string name="disable_auto_capture">Rolagem manual</string>
     <string name="auto_scroll_recommend">Recomendado</string>

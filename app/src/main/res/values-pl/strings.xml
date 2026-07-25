@@ -32,6 +32,7 @@
     <string name="nav_history">Historia</string>
     <string name="nav_settings">Ustawienia</string>
     <string name="enable_auto_scroll">Automatyczne przewijanie</string>
+    <string name="enable_reverse_scroll">Przewijanie wstecz (od dołu do góry)</string>
     <string name="enable_speed_mode">Tryb prędkości</string>
     <string name="disable_auto_capture">Ręczne przewijanie</string>
     <string name="auto_scroll_recommend">Polecane</string>

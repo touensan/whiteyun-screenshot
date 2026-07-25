@@ -32,6 +32,7 @@
     <string name="nav_history">История</string>
     <string name="nav_settings">Настройки</string>
     <string name="enable_auto_scroll">Автопрокрутка</string>
+    <string name="enable_reverse_scroll">Обратная прокрутка (снизу вверх)</string>
     <string name="enable_speed_mode">Режим скорости</string>
     <string name="disable_auto_capture">Ручная прокрутка</string>
     <string name="auto_scroll_recommend">Рекомендуемые</string>

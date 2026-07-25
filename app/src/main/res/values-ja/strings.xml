@@ -32,6 +32,7 @@
     <string name="nav_history">履歴</string>
     <string name="nav_settings">設定</string>
     <string name="enable_auto_scroll">自動スクロール</string>
+    <string name="enable_reverse_scroll">逆方向スクロール（下から上）</string>
     <string name="enable_speed_mode">速度モード</string>
     <string name="disable_auto_capture">手動スクロール</string>
     <string name="auto_scroll_recommend">推奨</string>

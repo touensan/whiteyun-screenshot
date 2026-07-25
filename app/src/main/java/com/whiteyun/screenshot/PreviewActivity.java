@@ -59,6 +59,7 @@ public class PreviewActivity extends LocalizedActivity {
     private static final long PREVIEW_TILE_MAX_DECODED_BYTES = 24L * 1024L * 1024L;
     private static final int PREVIEW_FALLBACK_MAX_DECODED_HEIGHT = 8192;
     private static final long PREVIEW_FALLBACK_MAX_DECODED_BYTES = 12L * 1024L * 1024L;
+    private static final int PREVIEW_FALLBACK_MIN_DECODED_WIDTH = 160;
 
     private File imageFile;
     private Uri imageUri;
@@ -644,8 +645,16 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri copyFileToMediaStore(File source, String prefix, String mimeType) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(source.getAbsolutePath(), bounds);
         try (FileInputStream input = new FileInputStream(source)) {
-            return copyStreamToMediaStore(input, prefix, mimeType);
+            return copyStreamToMediaStore(
+                    input,
+                    prefix,
+                    mimeType,
+                    Math.max(0, bounds.outWidth),
+                    Math.max(0, bounds.outHeight));
         }
     }
 
@@ -667,7 +676,16 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri copyStreamToMediaStore(InputStream input, String prefix, String mimeType) throws IOException {
-        Uri uri = createPendingImage(prefix, mimeType);
+        return copyStreamToMediaStore(input, prefix, mimeType, 0, 0);
+    }
+
+    private Uri copyStreamToMediaStore(
+            InputStream input,
+            String prefix,
+            String mimeType,
+            int width,
+            int height) throws IOException {
+        Uri uri = createPendingImage(prefix, mimeType, width, height);
         try (OutputStream output = getContentResolver().openOutputStream(uri)) {
             if (output == null) {
                 throw new IOException("MediaStore openOutputStream returned null");
@@ -812,6 +830,14 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri createPendingImage(String prefix, String mimeType) throws IOException {
+        return createPendingImage(prefix, mimeType, 0, 0);
+    }
+
+    private Uri createPendingImage(
+            String prefix,
+            String mimeType,
+            int width,
+            int height) throws IOException {
         ContentResolver resolver = getContentResolver();
         String extension = "image/jpeg".equals(mimeType) ? ".jpg" : ".png";
         String name = prefix + "_" + new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
@@ -821,6 +847,10 @@ public class PreviewActivity extends LocalizedActivity {
         values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
         values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot");
         values.put(MediaStore.Images.Media.IS_PENDING, 1);
+        if (width > 0 && height > 0) {
+            values.put(MediaStore.MediaColumns.WIDTH, width);
+            values.put(MediaStore.MediaColumns.HEIGHT, height);
+        }
 
         Uri uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
         if (uri == null) {
@@ -1049,7 +1079,9 @@ public class PreviewActivity extends LocalizedActivity {
         }
 
         private void requestFallback() {
-            if (closed || decoder == null) {
+            if (closed
+                    || decoder == null
+                    || !shouldUseWholeImageFallback(sourceWidth, sourceHeight)) {
                 return;
             }
             int targetSampleSize = previewFallbackSampleSize(sourceWidth, sourceHeight);
@@ -1064,6 +1096,9 @@ public class PreviewActivity extends LocalizedActivity {
         }
 
         private void loadInitialFallback() {
+            if (!shouldUseWholeImageFallback(sourceWidth, sourceHeight)) {
+                return;
+            }
             int targetSampleSize = previewFallbackSampleSize(sourceWidth, sourceHeight);
             int initialSampleSize = targetSampleSize >= (1 << 29)
                     ? targetSampleSize
@@ -1417,6 +1452,14 @@ public class PreviewActivity extends LocalizedActivity {
             }
             sample *= 2;
         }
+    }
+
+    static boolean shouldUseWholeImageFallback(int sourceWidth, int sourceHeight) {
+        int sample = previewFallbackSampleSize(sourceWidth, sourceHeight);
+        long decodedWidth = (Math.max(1, sourceWidth) + sample - 1L) / sample;
+        // ponytail: a whole-image placeholder narrower than this looks geometrically crushed;
+        // ultra-long files use the existing exact region decoder instead.
+        return decodedWidth >= PREVIEW_FALLBACK_MIN_DECODED_WIDTH;
     }
 
     private static int clampInt(int value, int min, int max) {

@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 final class AppPreferences {
     private static final String NAME = "whiteyun_preferences";
     private static final String KEY_AUTO_SCROLL = "capture_auto_scroll";
+    private static final String KEY_REVERSE_AUTO_SCROLL = "capture_reverse_auto_scroll";
     private static final String KEY_SPEED_MODE = "capture_speed_mode";
     private static final String KEY_MANUAL_CAPTURE = "capture_manual_capture";
     private static final String KEY_STITCH_CROP_SYSTEM_BARS = "stitch_crop_system_bars";
@@ -24,6 +25,10 @@ final class AppPreferences {
 
     static boolean isSpeedModeEnabled(Context context) {
         return preferences(context).getBoolean(KEY_SPEED_MODE, true);
+    }
+
+    static boolean isReverseAutoScrollEnabled(Context context) {
+        return preferences(context).getBoolean(KEY_REVERSE_AUTO_SCROLL, false);
     }
 
     static boolean isManualCaptureEnabled(Context context) {
@@ -57,11 +62,13 @@ final class AppPreferences {
     static void setCaptureOptions(
             Context context,
             boolean autoScroll,
+            boolean reverseAutoScroll,
             boolean speedMode,
             boolean manualCapture) {
         preferences(context)
                 .edit()
                 .putBoolean(KEY_AUTO_SCROLL, autoScroll)
+                .putBoolean(KEY_REVERSE_AUTO_SCROLL, reverseAutoScroll)
                 .putBoolean(KEY_SPEED_MODE, speedMode)
                 .putBoolean(KEY_MANUAL_CAPTURE, manualCapture)
                 .apply();

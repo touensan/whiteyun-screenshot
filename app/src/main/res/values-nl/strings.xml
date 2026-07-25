@@ -32,6 +32,7 @@
     <string name="nav_history">Geschiedenis</string>
     <string name="nav_settings">Instellingen</string>
     <string name="enable_auto_scroll">Automatisch scrollen</string>
+    <string name="enable_reverse_scroll">Omgekeerd scrollen (van onder naar boven)</string>
     <string name="enable_speed_mode">Snelheidsmodus</string>
     <string name="disable_auto_capture">Handmatig scrollen</string>
     <string name="auto_scroll_recommend">Aanbevolen</string>

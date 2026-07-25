@@ -119,6 +119,13 @@
                             android:src="@drawable/ic_help_outline" />
                     </LinearLayout>
 
+                    <CheckBox
+                        android:id="@+id/cb_reverse_scroll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-condensed"
+                        android:text="@string/enable_reverse_scroll" />
+
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

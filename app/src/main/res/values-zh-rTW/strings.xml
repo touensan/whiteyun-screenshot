@@ -32,6 +32,7 @@
     <string name="nav_history">歷史</string>
     <string name="nav_settings">設定</string>
     <string name="enable_auto_scroll">自動滾屏</string>
+    <string name="enable_reverse_scroll">反向滾動（從底部向上）</string>
     <string name="enable_speed_mode">速度模式</string>
     <string name="disable_auto_capture">手動捲動</string>
     <string name="auto_scroll_recommend">推薦</string>
