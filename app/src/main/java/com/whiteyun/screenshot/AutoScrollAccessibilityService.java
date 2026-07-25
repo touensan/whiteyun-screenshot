@@ -6,14 +6,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Path;
-import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.accessibility.AccessibilityEvent;
-import android.view.accessibility.AccessibilityNodeInfo;
 
 public class AutoScrollAccessibilityService extends AccessibilityService {
     private static final String SYSTEM_UI_PACKAGE = "com.android.systemui";
@@ -26,8 +24,6 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Context systemBaseContext;
-    private volatile AutoScrollEvidenceStore.LatestEvent latestEvent =
-            new AutoScrollEvidenceStore.LatestEvent("", "", "");
     private volatile ScrollObserver scrollObserver;
     private String lastScrollSourceKey = "";
     private String lastScrollPackage = "";
@@ -104,7 +100,9 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         if (service == null) {
             return false;
         }
-        service.mainHandler.post(() -> callback.onCaptured(service.buildWindowSnapshot()));
+        service.mainHandler.post(() -> callback.onCaptured(
+                AutoScrollEvidenceStore.WindowSnapshot.unavailable(
+                        "window content access not requested")));
         return true;
     }
 
@@ -132,16 +130,6 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         }
         service.mainHandler.post(() -> {
             service.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
-            service.mainHandler.postDelayed(() -> {
-                AccessibilityNodeInfo root = service.getRootInActiveWindow();
-                CharSequence packageName = root == null ? null : root.getPackageName();
-                if (root != null) {
-                    root.recycle();
-                }
-                if (SYSTEM_UI_PACKAGE.contentEquals(packageName)) {
-                    service.performGlobalAction(GLOBAL_ACTION_BACK);
-                }
-            }, 300);
         });
         return true;
     }
@@ -157,10 +145,6 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
             return;
         }
         String packageName = safeText(event.getPackageName());
-        latestEvent = new AutoScrollEvidenceStore.LatestEvent(
-                AccessibilityEvent.eventTypeToString(event.getEventType()),
-                packageName,
-                safeText(event.getClassName()));
         ScrollObserver observer = scrollObserver;
         if (observer == null
                 || event.getEventType() != AccessibilityEvent.TYPE_VIEW_SCROLLED
@@ -207,63 +191,7 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
     }
 
     private void dispatchScroll(boolean reverse, boolean fast, ScrollCallback callback) {
-        dispatchSwipe(reverse, fast, completed -> {
-            if (completed) {
-                callback.onFinished(true);
-            } else if (!performNodeScroll(reverse, callback)) {
-                callback.onFinished(false);
-            }
-        });
-    }
-
-    private boolean performNodeScroll(boolean reverse, ScrollCallback callback) {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) {
-            return false;
-        }
-        AccessibilityNodeInfo scrollable = null;
-        try {
-            scrollable = findScrollableNode(root);
-            if (scrollable == null) {
-                return false;
-            }
-            int action = reverse
-                    ? AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-                    : AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
-            if (!scrollable.performAction(action)) {
-                return false;
-            }
-            // ponytail: accessibility scroll actions have no completion callback; if an app lies here, the duplicate-frame bottom check is the fallback.
-            mainHandler.postDelayed(() -> callback.onFinished(true), 220);
-            return true;
-        } finally {
-            if (scrollable != null) {
-                scrollable.recycle();
-            }
-            root.recycle();
-        }
-    }
-
-    private AccessibilityNodeInfo findScrollableNode(AccessibilityNodeInfo node) {
-        if (node.isScrollable()) {
-            return AccessibilityNodeInfo.obtain(node);
-        }
-        int childCount = node.getChildCount();
-        for (int i = 0; i < childCount; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child == null) {
-                continue;
-            }
-            try {
-                AccessibilityNodeInfo result = findScrollableNode(child);
-                if (result != null) {
-                    return result;
-                }
-            } finally {
-                child.recycle();
-            }
-        }
-        return null;
+        dispatchSwipe(reverse, fast, callback);
     }
 
     private void dispatchSwipe(boolean reverse, boolean fast, ScrollCallback callback) {
@@ -301,51 +229,8 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         }
     }
 
-    private AutoScrollEvidenceStore.WindowSnapshot buildWindowSnapshot() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) {
-            return AutoScrollEvidenceStore.WindowSnapshot.unavailable("no active window root");
-        }
-        try {
-            Rect bounds = new Rect();
-            root.getBoundsInScreen(bounds);
-            AutoScrollEvidenceStore.WindowStats stats = new AutoScrollEvidenceStore.WindowStats();
-            collectStats(root, stats, 0);
-            AutoScrollEvidenceStore.LatestEvent event = latestEvent;
-            return new AutoScrollEvidenceStore.WindowSnapshot(
-                    true,
-                    "",
-                    safeText(root.getPackageName()),
-                    safeText(root.getClassName()),
-                    AutoScrollEvidenceStore.rectToString(bounds),
-                    stats.nodeCount,
-                    stats.scrollableNodeCount,
-                    stats.firstScrollableClass,
-                    stats.firstScrollableBounds,
-                    stats.traversalTruncated,
-                    event.type,
-                    event.packageName,
-                    event.className);
-        } finally {
-            root.recycle();
-        }
-    }
-
     private static String scrollSourceKey(AccessibilityEvent event) {
-        AccessibilityNodeInfo source = event.getSource();
-        if (source == null) {
-            return safeText(event.getClassName());
-        }
-        try {
-            Rect bounds = new Rect();
-            source.getBoundsInScreen(bounds);
-            String viewId = source.getViewIdResourceName();
-            return safeText(source.getClassName())
-                    + "|" + (viewId == null ? "" : viewId)
-                    + "|" + bounds.flattenToString();
-        } finally {
-            source.recycle();
-        }
+        return safeText(event.getClassName());
     }
 
     static int resolveVerticalScrollDelta(
@@ -367,39 +252,6 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         lastScrollPackage = "";
         lastScrollWindowId = -1;
         lastScrollY = UNDEFINED_SCROLL_DELTA;
-    }
-
-    private void collectStats(
-            AccessibilityNodeInfo node,
-            AutoScrollEvidenceStore.WindowStats stats,
-            int depth) {
-        stats.nodeCount++;
-        if (node.isScrollable()) {
-            stats.scrollableNodeCount++;
-            if (stats.firstScrollableClass.isEmpty()) {
-                Rect bounds = new Rect();
-                node.getBoundsInScreen(bounds);
-                stats.firstScrollableClass = safeText(node.getClassName());
-                stats.firstScrollableBounds = AutoScrollEvidenceStore.rectToString(bounds);
-            }
-        }
-        if (depth >= 4) {
-            // ponytail: C23 only needs structural evidence; raise this depth if future node-level matching needs more of the tree.
-            stats.traversalTruncated = true;
-            return;
-        }
-        int childCount = node.getChildCount();
-        for (int i = 0; i < childCount; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child == null) {
-                continue;
-            }
-            try {
-                collectStats(child, stats, depth + 1);
-            } finally {
-                child.recycle();
-            }
-        }
     }
 
     private static String safeText(CharSequence value) {

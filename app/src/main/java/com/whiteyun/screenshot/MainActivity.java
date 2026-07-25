@@ -76,6 +76,7 @@ public class MainActivity extends LocalizedActivity {
     private LinearLayout historyList;
     private LinearLayout settingsContent;
     private CheckBox autoScrollOption;
+    private CheckBox reverseScrollOption;
     private CheckBox speedModeOption;
     private CheckBox manualCaptureOption;
     private MediaProjectionManager projectionManager;
@@ -86,6 +87,7 @@ public class MainActivity extends LocalizedActivity {
     private boolean settingsBuilt;
     private boolean tabsInitialized;
     private boolean pendingSpeedMode = true;
+    private boolean pendingReverseScroll;
     private int selectedTab = TAB_HOME;
     private int tabAnimationToken;
     private View currentTabContent;
@@ -128,6 +130,7 @@ public class MainActivity extends LocalizedActivity {
         historyList = findViewById(R.id.history_list);
         settingsContent = findViewById(R.id.settings_content);
         autoScrollOption = findViewById(R.id.cb_auto_scroll);
+        reverseScrollOption = findViewById(R.id.cb_reverse_scroll);
         speedModeOption = findViewById(R.id.cb_speed_mode);
         manualCaptureOption = findViewById(R.id.cb_manual_capture);
 
@@ -163,6 +166,22 @@ public class MainActivity extends LocalizedActivity {
         } else {
             showHomeTab();
         }
+        handleCaptureTileIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleCaptureTileIntent(intent);
+    }
+
+    private void handleCaptureTileIntent(Intent intent) {
+        if (intent == null || !CaptureTileService.ACTION_CAPTURE.equals(intent.getAction())) {
+            return;
+        }
+        intent.setAction(null);
+        mainScroll.post(this::startScreenshotCaptureFromOptions);
     }
 
     private void configureActionBar() {
@@ -300,8 +319,10 @@ public class MainActivity extends LocalizedActivity {
             manualCapture = false;
         }
         autoScrollOption.setChecked(autoScroll);
+        reverseScrollOption.setChecked(AppPreferences.isReverseAutoScrollEnabled(this));
         speedModeOption.setChecked(AppPreferences.isSpeedModeEnabled(this));
         manualCaptureOption.setChecked(manualCapture);
+        updateReverseScrollAvailability();
         updatingCaptureOptions = false;
     }
 
@@ -315,6 +336,7 @@ public class MainActivity extends LocalizedActivity {
                 manualCaptureOption.setChecked(false);
             }
             updatingCaptureOptions = false;
+            updateReverseScrollAvailability();
             updateCaptureOptionStatus();
         });
         manualCaptureOption.setOnCheckedChangeListener((button, checked) -> {
@@ -326,10 +348,19 @@ public class MainActivity extends LocalizedActivity {
                 autoScrollOption.setChecked(false);
             }
             updatingCaptureOptions = false;
+            updateReverseScrollAvailability();
             updateCaptureOptionStatus();
         });
+        reverseScrollOption.setOnCheckedChangeListener(
+                (button, checked) -> updateCaptureOptionStatus());
         speedModeOption.setOnCheckedChangeListener((button, checked) -> updateCaptureOptionStatus());
         updateCaptureOptionStatus();
+    }
+
+    private void updateReverseScrollAvailability() {
+        boolean enabled = autoScrollOption.isChecked();
+        reverseScrollOption.setEnabled(enabled);
+        reverseScrollOption.setAlpha(enabled ? 1f : 0.5f);
     }
 
     private void updateCaptureOptionStatus() {
@@ -348,6 +379,7 @@ public class MainActivity extends LocalizedActivity {
         AppPreferences.setCaptureOptions(
                 this,
                 autoScrollOption.isChecked(),
+                reverseScrollOption.isChecked(),
                 speedModeOption.isChecked(),
                 manualCaptureOption.isChecked());
     }
@@ -374,6 +406,7 @@ public class MainActivity extends LocalizedActivity {
     private void startScreenshotCaptureFromOptions() {
         coreFlowStarted = true;
         pendingSpeedMode = speedModeOption.isChecked();
+        pendingReverseScroll = autoScrollOption.isChecked() && reverseScrollOption.isChecked();
         if (autoScrollOption.isChecked()) {
             startAutoCaptureFlow();
             return;
@@ -1369,6 +1402,7 @@ public class MainActivity extends LocalizedActivity {
         intent.putExtra(CaptureService.EXTRA_RESULT_DATA, data);
         intent.putExtra(CaptureService.EXTRA_MODE, pendingCaptureMode);
         intent.putExtra(CaptureService.EXTRA_SPEED_MODE, pendingSpeedMode);
+        intent.putExtra(CaptureService.EXTRA_REVERSE_SCROLL, pendingReverseScroll);
         startForegroundService(intent);
         status.setText(CaptureService.MODE_MANUAL.equals(pendingCaptureMode)
                 ? R.string.c3_status_starting

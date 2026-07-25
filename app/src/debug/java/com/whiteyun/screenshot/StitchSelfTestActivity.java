@@ -1,11 +1,13 @@
 package com.whiteyun.screenshot;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.hardware.DataSpace;
 import android.hardware.HardwareBuffer;
@@ -133,6 +135,10 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
                     "1440px preview tile must stay below the Canvas allocation limit");
             check(PreviewActivity.previewFallbackSampleSize(1440, 31681) == 4,
                     "long preview fallback must stay below the whole-image allocation limit");
+            check(PreviewActivity.shouldUseWholeImageFallback(1440, 31681),
+                    "ordinary long preview may use a proportional whole-image fallback");
+            check(!PreviewActivity.shouldUseWholeImageFallback(1080, 1_800_000),
+                    "extreme long preview must not stretch a few-pixel-wide fallback");
             Rect boundedPreview = PreviewActivity.boundedPreviewTileSource(
                     middlePreview, 0, 31681, 1440, 1);
             check(boundedPreview.contains(middlePreview) && boundedPreview.height() <= 4096,
@@ -143,6 +149,14 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
                     "reported delta fallback");
             check(AutoScrollAccessibilityService.resolveVerticalScrollDelta(800, 1200, 1200, true) == 0,
                     "no position movement");
+            Rect scaledCrop = StitchImagesActivity.scaledInputCrop(
+                    1080, 1000, 4000, 400, 800);
+            check(scaledCrop.equals(new Rect(0, 100, 1080, 800)),
+                    "per-image crop must scale from source pixels to decoded pixels");
+            Rect boundedCrop = StitchImagesActivity.scaledInputCrop(
+                    1080, 1000, 4000, 3999, 3999);
+            check(boundedCrop.top == 999 && boundedCrop.height() == 1,
+                    "per-image crop must always leave one decoded row");
             int[] recentOverlaps = {0, 1239, 1239, 1377, 1242, 1251, 0};
             boolean[] recentManual = new boolean[recentOverlaps.length];
             boolean[] recentNoMovement = new boolean[recentOverlaps.length];
@@ -330,14 +344,26 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
     }
 
     private static void runCaptureColorSpaceCheck() {
+        check(!CaptureService.usesColorManagedCaptureReader(Build.VERSION_CODES.TIRAMISU),
+                "Android 13 must use the OEM-compatible ImageReader constructor");
+        check(CaptureService.usesColorManagedCaptureReader(Build.VERSION_CODES.UPSIDE_DOWN_CAKE),
+                "Android 14+ must keep explicit sRGB capture");
         try (ImageReader reader = CaptureService.createCaptureImageReader(2, 2)) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                check(reader.getDataSpace() == DataSpace.DATASPACE_SRGB,
-                        "capture reader must declare sRGB");
-                check(reader.getHardwareBufferFormat() == HardwareBuffer.RGBA_8888,
-                        "capture reader must use RGBA_8888");
+            if (CaptureService.usesColorManagedCaptureReader(Build.VERSION.SDK_INT)) {
+                checkColorManagedReader(reader);
+            } else {
+                check(reader.getImageFormat() == PixelFormat.RGBA_8888,
+                        "legacy capture reader must expose RGBA_8888");
             }
         }
+    }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private static void checkColorManagedReader(ImageReader reader) {
+        check(reader.getDataSpace() == DataSpace.DATASPACE_SRGB,
+                "capture reader must declare sRGB");
+        check(reader.getHardwareBufferFormat() == HardwareBuffer.RGBA_8888,
+                "capture reader must use RGBA_8888");
     }
 
     private static Bitmap runViewportBottomGuardCheck() {

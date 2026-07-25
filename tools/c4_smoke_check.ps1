@@ -20,10 +20,19 @@ foreach ($needle in @(
 
 foreach ($needle in @(
     "canPerformGestures=`"true`"",
-    "canRetrieveWindowContent=`"true`""
+    "canRetrieveWindowContent=`"false`""
 )) {
     if (-not $accessibilityXml.Contains($needle)) {
         throw "Missing accessibility config: $needle"
+    }
+}
+
+foreach ($forbidden in @(
+    "getRootInActiveWindow",
+    "AccessibilityNodeInfo"
+)) {
+    if ($accessibility.Contains($forbidden)) {
+        throw "C4 should not request window-content access: $forbidden"
     }
 }
 

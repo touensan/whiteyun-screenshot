@@ -1,5 +1,6 @@
 package com.whiteyun.screenshot;
 
+import android.annotation.TargetApi;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -84,6 +85,7 @@ public class CaptureService extends LocalizedService {
     public static final String EXTRA_MESSAGE = "message";
     public static final String EXTRA_MODE = "mode";
     public static final String EXTRA_SPEED_MODE = "speed_mode";
+    public static final String EXTRA_REVERSE_SCROLL = "reverse_scroll";
     public static final String EXTRA_STITCH_PROGRESS = "stitch_progress";
     public static final String EXTRA_STITCH_RUNNING = "stitch_running";
     public static final String EXTRA_STITCH_DONE = "stitch_done";
@@ -163,6 +165,7 @@ public class CaptureService extends LocalizedService {
     private boolean releasingProjectionForStitch;
     private boolean captureForegroundStarted;
     private boolean speedMode;
+    private boolean reverseScrollRequested;
     private AutoScrollEvidenceStore.Session autoEvidenceSession;
     private int autoFrameAttempts;
     private File autoFrameDir;
@@ -278,6 +281,8 @@ public class CaptureService extends LocalizedService {
             captureMode = MODE_CORE;
         }
         speedMode = intent.getBooleanExtra(EXTRA_SPEED_MODE, true);
+        reverseScrollRequested = MODE_AUTO.equals(captureMode)
+                && intent.getBooleanExtra(EXTRA_REVERSE_SCROLL, false);
         overlayStage = OVERLAY_STAGE_READY;
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
         Intent resultData = intent.getParcelableExtra(EXTRA_RESULT_DATA);
@@ -316,15 +321,26 @@ public class CaptureService extends LocalizedService {
     }
 
     static ImageReader createCaptureImageReader(int width, int height) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // ponytail: long screenshots are SDR sRGB; add a color-managed HDR path if HDR capture is required later.
-            return new ImageReader.Builder(width, height)
-                    .setDefaultHardwareBufferFormat(HardwareBuffer.RGBA_8888)
-                    .setDefaultDataSpace(DataSpace.DATASPACE_SRGB)
-                    .setMaxImages(2)
-                    .build();
+        if (usesColorManagedCaptureReader(Build.VERSION.SDK_INT)) {
+            return createColorManagedCaptureImageReader(width, height);
         }
         return ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+    }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private static ImageReader createColorManagedCaptureImageReader(int width, int height) {
+        // ponytail: long screenshots are SDR sRGB; add a color-managed HDR path if HDR capture is required later.
+        return new ImageReader.Builder(width, height)
+                .setDefaultHardwareBufferFormat(HardwareBuffer.RGBA_8888)
+                .setDefaultDataSpace(DataSpace.DATASPACE_SRGB)
+                .setMaxImages(2)
+                .build();
+    }
+
+    static boolean usesColorManagedCaptureReader(int sdk) {
+        // ponytail: Android 13 OEM ImageReader implementations can reject readable RGBA_8888
+        // planes; API 34+ keeps explicit sRGB, while API 33 uses the proven format constructor.
+        return sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
     }
 
     private String readyStatus() {
@@ -580,7 +596,7 @@ public class CaptureService extends LocalizedService {
         autoRunning = true;
         autoFinishing = false;
         autoFrameAttempts = 0;
-        autoScrollReverseDirection = false;
+        autoScrollReverseDirection = reverseScrollRequested;
         DisplaySpec spec = displaySpec();
         autoEvidenceSession = AutoScrollEvidenceStore.start(
                 this,
@@ -588,7 +604,8 @@ public class CaptureService extends LocalizedService {
                 spec.height,
                 spec.densityDpi,
                 0);
-        recordAutoEvent("auto_start", "fromNotification=" + fromNotification);
+        recordAutoEvent("auto_start", "fromNotification=" + fromNotification
+                + ",reverse=" + autoScrollReverseDirection);
         recordAutoWindow("auto_start");
         publishStatus(getString(R.string.c4_status_running));
         startForegroundForCapture(getString(R.string.c4_status_running));
@@ -2033,9 +2050,11 @@ public class CaptureService extends LocalizedService {
     }
 
     private boolean shouldShowRangeOverlay() {
+        // ponytail: the top stop-zone intercepts a downward reverse swipe; the retained Done control is the reverse-mode stop path.
         return overlayStage == OVERLAY_STAGE_RUNNING
                 && !backgroundStitching
                 && !(MODE_AUTO.equals(captureMode) && autoFinishing)
+                && !(MODE_AUTO.equals(captureMode) && autoScrollReverseDirection)
                 && (MODE_AUTO.equals(captureMode) || MODE_MANUAL.equals(captureMode));
     }
 

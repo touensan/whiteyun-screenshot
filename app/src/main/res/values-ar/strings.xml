@@ -32,6 +32,7 @@
     <string name="nav_history">التاريخ</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="enable_auto_scroll">التمرير التلقائي</string>
+    <string name="enable_reverse_scroll">تمرير عكسي (من الأسفل إلى الأعلى)</string>
     <string name="enable_speed_mode">وضع السرعة</string>
     <string name="disable_auto_capture">التمرير اليدوي</string>
     <string name="auto_scroll_recommend">الموصى به</string>

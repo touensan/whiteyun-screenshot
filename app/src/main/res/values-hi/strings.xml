@@ -32,6 +32,7 @@
     <string name="nav_history">इतिहास</string>
     <string name="nav_settings">सेटिंग्स</string>
     <string name="enable_auto_scroll">स्वचालित स्क्रॉल</string>
+    <string name="enable_reverse_scroll">उल्टा स्क्रॉल (नीचे से ऊपर)</string>
     <string name="enable_speed_mode">गति मोड</string>
     <string name="disable_auto_capture">मैनुअल स्क्रॉल</string>
     <string name="auto_scroll_recommend">अनुशंसित</string>

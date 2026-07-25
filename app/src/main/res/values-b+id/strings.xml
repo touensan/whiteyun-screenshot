@@ -32,6 +32,7 @@
     <string name="nav_history">Riwayat</string>
     <string name="nav_settings">Pengaturan</string>
     <string name="enable_auto_scroll">Gulir otomatis</string>
+    <string name="enable_reverse_scroll">Gulir terbalik (bawah ke atas)</string>
     <string name="enable_speed_mode">Mode kecepatan</string>
     <string name="disable_auto_capture">Gulir manual</string>
     <string name="auto_scroll_recommend">Rekomendasi</string>

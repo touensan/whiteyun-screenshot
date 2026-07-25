@@ -32,6 +32,7 @@
     <string name="nav_history">Historique</string>
     <string name="nav_settings">Paramètres</string>
     <string name="enable_auto_scroll">Défilement automatique</string>
+    <string name="enable_reverse_scroll">Défilement inversé (du bas vers le haut)</string>
     <string name="enable_speed_mode">Mode vitesse</string>
     <string name="disable_auto_capture">Défilement manuel</string>
     <string name="auto_scroll_recommend">Recommandé</string>
