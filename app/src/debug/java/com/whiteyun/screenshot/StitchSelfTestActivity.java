@@ -1,5 +1,6 @@
 package com.whiteyun.screenshot;
 
+import android.accessibilityservice.GestureDescription;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.graphics.Bitmap;
@@ -149,6 +150,15 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
                     "reported delta fallback");
             check(AutoScrollAccessibilityService.resolveVerticalScrollDelta(800, 1200, 1200, true) == 0,
                     "no position movement");
+            GestureDescription.StrokeDescription controlledSwipe =
+                    AutoScrollAccessibilityService.buildSwipeStroke(540f, 1890f, 1502f, true);
+            check(controlledSwipe.willContinue(),
+                    "controlled auto scroll must keep the pointer down before release");
+            GestureDescription.StrokeDescription controlledRelease =
+                    AutoScrollAccessibilityService.buildReleaseStroke(
+                            controlledSwipe, 540f, 1502f, false);
+            check(!controlledRelease.willContinue() && controlledRelease.getDuration() >= 200,
+                    "controlled auto scroll must release through a low-velocity hold tail");
             Rect scaledCrop = StitchImagesActivity.scaledInputCrop(
                     1080, 1000, 4000, 400, 800);
             check(scaledCrop.equals(new Rect(0, 100, 1080, 800)),

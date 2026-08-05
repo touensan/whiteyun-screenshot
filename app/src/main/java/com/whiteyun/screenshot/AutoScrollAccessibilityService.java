@@ -17,9 +17,11 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
     private static final String SYSTEM_UI_PACKAGE = "com.android.systemui";
     private static final int UNDEFINED_SCROLL_DELTA = -1;
     private static final float SWIPE_START_FRACTION = 0.78f;
-    private static final float SWIPE_END_FRACTION = 0.62f;
+    private static final float SWIPE_END_FRACTION = 0.70f;
     private static final int NORMAL_SWIPE_DURATION_MS = 900;
     private static final int FAST_SWIPE_DURATION_MS = 280;
+    private static final int RELEASE_HOLD_DURATION_MS = 320;
+    private static final float RELEASE_TAIL_PX = 12f;
     private static volatile AutoScrollAccessibilityService instance;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -197,21 +199,43 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
     private void dispatchSwipe(boolean reverse, boolean fast, ScrollCallback callback) {
         DisplayMetrics metrics = getResources().getDisplayMetrics();
         float x = metrics.widthPixels / 2f;
-        Path path = new Path();
         float start = reverse ? SWIPE_END_FRACTION : SWIPE_START_FRACTION;
         float end = reverse ? SWIPE_START_FRACTION : SWIPE_END_FRACTION;
-        path.moveTo(x, metrics.heightPixels * start);
-        path.lineTo(x, metrics.heightPixels * end);
+        float startY = metrics.heightPixels * start;
+        float endY = metrics.heightPixels * end;
+        GestureDescription.StrokeDescription swipe = buildSwipeStroke(x, startY, endY, fast);
 
         GestureDescription gesture = new GestureDescription.Builder()
-                // ponytail: the 16%-screen gesture trades about 1.5x more frames for safer visual overlap; adaptive node-anchored steps are the upgrade path.
-                .addStroke(new GestureDescription.StrokeDescription(
-                        path,
-                        0,
-                        fast ? FAST_SWIPE_DURATION_MS : NORMAL_SWIPE_DURATION_MS))
+                .addStroke(swipe)
                 .build();
         boolean accepted = dispatchGesture(
                 gesture,
+                new GestureResultCallback() {
+                    @Override
+                    public void onCompleted(GestureDescription gestureDescription) {
+                        dispatchReleaseHold(swipe, x, endY, reverse, callback);
+                    }
+
+                    @Override
+                    public void onCancelled(GestureDescription gestureDescription) {
+                        callback.onFinished(false);
+                    }
+                },
+                mainHandler);
+        if (!accepted) {
+            callback.onFinished(false);
+        }
+    }
+
+    private void dispatchReleaseHold(
+            GestureDescription.StrokeDescription swipe,
+            float x,
+            float endY,
+            boolean reverse,
+            ScrollCallback callback) {
+        GestureDescription.StrokeDescription release = buildReleaseStroke(swipe, x, endY, reverse);
+        boolean accepted = dispatchGesture(
+                new GestureDescription.Builder().addStroke(release).build(),
                 new GestureResultCallback() {
                     @Override
                     public void onCompleted(GestureDescription gestureDescription) {
@@ -227,6 +251,35 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         if (!accepted) {
             callback.onFinished(false);
         }
+    }
+
+    static GestureDescription.StrokeDescription buildSwipeStroke(
+            float x,
+            float startY,
+            float endY,
+            boolean fast) {
+        Path path = new Path();
+        path.moveTo(x, startY);
+        path.lineTo(x, endY);
+        // ponytail: the 8%-screen gesture trades about 2x more frames for app-safe visual overlap;
+        // the continued release tail prevents fling, while adaptive node-anchored steps remain the upgrade path.
+        return new GestureDescription.StrokeDescription(
+                path,
+                0,
+                fast ? FAST_SWIPE_DURATION_MS : NORMAL_SWIPE_DURATION_MS,
+                true);
+    }
+
+    static GestureDescription.StrokeDescription buildReleaseStroke(
+            GestureDescription.StrokeDescription swipe,
+            float x,
+            float endY,
+            boolean reverse) {
+        Path releasePath = new Path();
+        releasePath.moveTo(x, endY);
+        // ponytail: 12 px guarantees real MOVE samples after coordinate rounding; 1 px left fling velocity on Pixel 9.
+        releasePath.lineTo(x, endY + (reverse ? RELEASE_TAIL_PX : -RELEASE_TAIL_PX));
+        return swipe.continueStroke(releasePath, 0, RELEASE_HOLD_DURATION_MS, false);
     }
 
     private static String scrollSourceKey(AccessibilityEvent event) {

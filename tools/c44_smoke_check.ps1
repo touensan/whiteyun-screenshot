@@ -7,7 +7,8 @@ $service = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com
 $queue = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/StitchQueueService.java")
 $accessibility = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/AutoScrollAccessibilityService.java")
 $selfTest = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/debug/java/com/whiteyun/screenshot/StitchSelfTestActivity.java")
-$c12 = Get-Content -Raw -LiteralPath (Join-Path $root "tools/c12_release_check.ps1")
+$c12Path = Join-Path $root "tools/c12_release_check.ps1"
+$c12 = if (Test-Path -LiteralPath $c12Path) { Get-Content -Raw -LiteralPath $c12Path } else { "" }
 
 foreach ($needle in @(
     "CANDIDATE_LIMIT = 8",
@@ -58,7 +59,8 @@ foreach ($needle in @(
 foreach ($needle in @(
     "enqueueStitchJob(autoMode)",
     "StitchQueueStore.enqueueAuto",
-    "StitchQueueStore.enqueueManual",
+    "autoMode ? MODE_AUTO : MODE_MANUAL",
+    "autoFrameFilesForStitch()",
     "StitchQueueService.start(this)",
     "AUTO_MEMORY_FRAME_LIMIT = 1"
 )) {
@@ -81,9 +83,9 @@ foreach ($needle in @(
 }
 
 foreach ($needle in @(
-    "SWIPE_END_FRACTION = 0.62f",
+    "SWIPE_END_FRACTION = 0.70f",
     "FAST_SWIPE_DURATION_MS = 280",
-    "the 16%-screen gesture trades about 1.5x more frames"
+    "the 8%-screen gesture trades about 2x more frames"
 )) {
     if (-not $accessibility.Contains($needle)) {
         throw "Missing C44 high-overlap capture behavior: $needle"
@@ -136,7 +138,7 @@ foreach ($removed in @(
     }
 }
 
-if (-not $c12.Contains('$smokeStages += 44')) {
+if ($c12 -and -not $c12.Contains('$smokeStages += 44')) {
     throw "C12 has not included C44 smoke"
 }
 

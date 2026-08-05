@@ -221,7 +221,7 @@ public class CaptureService extends LocalizedService {
             startForegroundForCapture(getString(R.string.c2_status_starting));
             startProjection(intent);
         } else if (ACTION_CAPTURE_BEGIN.equals(action)) {
-            beginCaptureFlow(false);
+            beginCaptureFlow(true);
         } else if (ACTION_SAVE_FRAME.equals(action)) {
             requestSaveFrame();
         } else if (ACTION_MANUAL_SAMPLE.equals(action)) {
@@ -368,6 +368,7 @@ public class CaptureService extends LocalizedService {
             publishStatus(getString(R.string.c2_status_not_running));
             return;
         }
+        refreshReadyCaptureOptions();
         overlayStage = OVERLAY_STAGE_RUNNING;
         if (MODE_AUTO.equals(captureMode)) {
             refreshOverlay();
@@ -383,6 +384,22 @@ public class CaptureService extends LocalizedService {
             publishStatus(getString(R.string.c35_status_capturing_first));
             requestManualSample(0);
         }
+    }
+
+    private void refreshReadyCaptureOptions() {
+        if (overlayStage != OVERLAY_STAGE_READY) {
+            return;
+        }
+        boolean autoScroll = AppPreferences.isAutoScrollEnabled(this);
+        boolean manualCapture = AppPreferences.isManualCaptureEnabled(this);
+        captureMode = autoScroll
+                ? MODE_AUTO
+                : manualCapture ? MODE_MANUAL : MODE_CORE;
+        speedMode = AppPreferences.isSpeedModeEnabled(this);
+        reverseScrollRequested = autoScroll && AppPreferences.isReverseAutoScrollEnabled(this);
+        Log.i(LOG_TAG, "capture_options_at_start mode=" + captureMode
+                + ",speed=" + speedMode
+                + ",reverse=" + reverseScrollRequested);
     }
 
     private void requestSaveFrame() {
