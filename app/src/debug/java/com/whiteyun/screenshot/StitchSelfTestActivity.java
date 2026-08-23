@@ -159,6 +159,19 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
                             controlledSwipe, 540f, 1502f, false);
             check(!controlledRelease.willContinue() && controlledRelease.getDuration() >= 200,
                     "controlled auto scroll must release through a low-velocity hold tail");
+            check(AutoScrollAccessibilityService.swipeDistanceFraction() >= 0.25f
+                            && AutoScrollAccessibilityService.swipeDistanceFraction() <= 0.40f,
+                    "production auto scroll must advance 25%-40% of the screen");
+            Rect highOverlapMatch = new Rect(0, 0, 1080, 1000);
+            check(StreamingLongScreenshotStitcher.monotonicSplit(
+                            335, 800, highOverlapMatch, 536) == 336,
+                    "crossed 536-535 frame must collapse to an explicit zero-height segment");
+            check(StreamingLongScreenshotStitcher.monotonicSplit(
+                            151, 800, highOverlapMatch, 352) == 152,
+                    "crossed 352-351 frame must keep global seam order");
+            check(StreamingLongScreenshotStitcher.monotonicSplit(
+                            757, 800, highOverlapMatch, 957) == 757,
+                    "957-957 redundant frame must remain a valid skipped segment");
             Rect scaledCrop = StitchImagesActivity.scaledInputCrop(
                     1080, 1000, 4000, 400, 800);
             check(scaledCrop.equals(new Rect(0, 100, 1080, 800)),

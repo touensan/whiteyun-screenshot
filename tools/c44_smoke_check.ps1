@@ -83,9 +83,9 @@ foreach ($needle in @(
 }
 
 foreach ($needle in @(
-    "SWIPE_END_FRACTION = 0.70f",
+    "SWIPE_END_FRACTION = 0.50f",
     "FAST_SWIPE_DURATION_MS = 280",
-    "the 8%-screen gesture trades about 2x more frames"
+    "a 28%-screen drag keeps ample visual overlap"
 )) {
     if (-not $accessibility.Contains($needle)) {
         throw "Missing C44 high-overlap capture behavior: $needle"

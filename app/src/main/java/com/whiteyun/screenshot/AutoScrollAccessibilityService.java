@@ -17,7 +17,7 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
     private static final String SYSTEM_UI_PACKAGE = "com.android.systemui";
     private static final int UNDEFINED_SCROLL_DELTA = -1;
     private static final float SWIPE_START_FRACTION = 0.78f;
-    private static final float SWIPE_END_FRACTION = 0.70f;
+    private static final float SWIPE_END_FRACTION = 0.50f;
     private static final int NORMAL_SWIPE_DURATION_MS = 900;
     private static final int FAST_SWIPE_DURATION_MS = 280;
     private static final int RELEASE_HOLD_DURATION_MS = 320;
@@ -261,13 +261,17 @@ public class AutoScrollAccessibilityService extends AccessibilityService {
         Path path = new Path();
         path.moveTo(x, startY);
         path.lineTo(x, endY);
-        // ponytail: the 8%-screen gesture trades about 2x more frames for app-safe visual overlap;
-        // the continued release tail prevents fling, while adaptive node-anchored steps remain the upgrade path.
+        // ponytail: a 28%-screen drag keeps ample visual overlap; the continued low-velocity
+        // release tail suppresses fling. Per-app adaptive distance is the upgrade path.
         return new GestureDescription.StrokeDescription(
                 path,
                 0,
                 fast ? FAST_SWIPE_DURATION_MS : NORMAL_SWIPE_DURATION_MS,
                 true);
+    }
+
+    static float swipeDistanceFraction() {
+        return Math.abs(SWIPE_START_FRACTION - SWIPE_END_FRACTION);
     }
 
     static GestureDescription.StrokeDescription buildReleaseStroke(

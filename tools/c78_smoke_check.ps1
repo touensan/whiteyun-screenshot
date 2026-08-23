@@ -31,12 +31,12 @@ if ($capture -notmatch 'refreshReadyCaptureOptions\(\);\s*overlayStage = OVERLAY
 foreach ($needle in @(
     "RELEASE_HOLD_DURATION_MS = 320",
     "RELEASE_TAIL_PX = 12f",
-    "SWIPE_END_FRACTION = 0.70f",
+    "SWIPE_END_FRACTION = 0.50f",
     "buildSwipeStroke",
     "buildReleaseStroke",
     "continueStroke",
     "dispatchReleaseHold",
-    "the continued release tail prevents fling"
+    "release tail suppresses fling"
 )) {
     if (-not $accessibility.Contains($needle)) {
         throw "Missing controlled-drag fling prevention: $needle"
@@ -45,7 +45,8 @@ foreach ($needle in @(
 
 foreach ($needle in @(
     "controlled auto scroll must keep the pointer down before release",
-    "controlled auto scroll must release through a low-velocity hold tail"
+    "controlled auto scroll must release through a low-velocity hold tail",
+    "production auto scroll must advance 25%-40% of the screen"
 )) {
     if (-not $selfTest.Contains($needle)) {
         throw "Missing runnable controlled-scroll self-check: $needle"
