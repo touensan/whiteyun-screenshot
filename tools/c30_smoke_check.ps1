@@ -40,7 +40,7 @@ foreach ($needle in @(
 
 foreach ($needle in @(
     "SWIPE_START_FRACTION = 0.78f",
-    "SWIPE_END_FRACTION = 0.70f"
+    "SWIPE_END_FRACTION = 0.50f"
 )) {
     if (-not $accessibility.Contains($needle)) {
         throw "Missing C30 red-line aligned auto scroll: $needle"

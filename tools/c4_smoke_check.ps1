@@ -44,8 +44,8 @@ foreach ($needle in @(
     "Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES",
     "ComponentName.unflattenFromString",
     "SWIPE_START_FRACTION = 0.78f",
-    "SWIPE_END_FRACTION = 0.70f",
-    "the 8%-screen gesture trades about 2x more frames"
+    "SWIPE_END_FRACTION = 0.50f",
+    "a 28%-screen drag keeps ample visual overlap"
 )) {
     if (-not $accessibility.Contains($needle)) {
         throw "Missing accessibility service behavior: $needle"

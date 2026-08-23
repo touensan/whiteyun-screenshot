@@ -462,4 +462,10 @@
     <string name="self_test_frames_incomplete">最近原始帧不完整</string>
     <string name="self_test_queued">已将 %1$d 帧加入后台拼接队列：%2$s</string>
     <string name="self_test_queue_failed">恢复队列失败：%1$s</string>
+    <string name="quick_tile_title">通知栏快捷方式</string>
+    <string name="quick_tile_body">将“捕获截图”添加到快捷设置，之后可从通知栏快速开始截图。</string>
+    <string name="quick_tile_manual_body">此 Android 版本需要手动添加：下拉快捷设置，点击编辑，然后将“捕获截图”拖入通知栏。</string>
+    <string name="quick_tile_add">添加到快捷设置</string>
+    <string name="quick_tile_ready">“捕获截图”快捷方式已添加或已经存在。</string>
+    <string name="quick_tile_not_added">未能添加快捷方式（结果代码：%1$d）。你仍可在快捷设置的编辑页面手动添加。</string>
 </resources>

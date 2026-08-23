@@ -264,13 +264,22 @@ final class StreamingLongScreenshotStitcher {
                                 + " consensus=" + pairPlan.consensusScores[1]);
                     }
                     int overlap = pairPlan.overlaps[1];
-                    int split = LongScreenshotStitcher.viewportCropTop(
+                    Rect previousMatch = pairPlan.matchRects[0];
+                    Rect nextMatch = pairPlan.matchRects[1];
+                    int requestedSplit = LongScreenshotStitcher.viewportCropTop(
                             pair,
                             overlap,
                             staticInsets[0],
                             staticInsets[1]);
-                    Rect previousMatch = pairPlan.matchRects[0];
-                    Rect nextMatch = pairPlan.matchRects[1];
+                    int split = monotonicSplit(
+                            requestedSplit,
+                            overlap,
+                            previousMatch,
+                            sourceTops[i - 1]);
+                    if (split != requestedSplit) {
+                        Log.i(TAG, "monotonic seam=" + i
+                                + " split=" + requestedSplit + "->" + split);
+                    }
 
                     sourceBottoms[i - 1] = previousMatch.bottom - (overlap - split);
                     sourceTops[i] = nextMatch.top + split;
@@ -317,6 +326,9 @@ final class StreamingLongScreenshotStitcher {
             if (totalHeight > Integer.MAX_VALUE) {
                 throw new IllegalArgumentException(WhiteYunScreenshotApp.text(R.string.error_stream_height_limit));
             }
+        }
+        if (totalHeight <= 0) {
+            throw new IllegalArgumentException(WhiteYunScreenshotApp.text(R.string.error_no_frames));
         }
         LongScreenshotStitcher.StitchPlan plan = new LongScreenshotStitcher.StitchPlan(
                 overlaps, manualRequired, scores, maxOverlaps, contentRects,
@@ -459,10 +471,16 @@ final class StreamingLongScreenshotStitcher {
         int[] rgba = line.getScanline();
         try {
             for (int i = 0; i < frameFiles.size(); i++) {
+                int top = segments.sourceTops[i];
+                int bottom = segments.sourceBottoms[i];
+                if (top == bottom) {
+                    if (progress != null) {
+                        progress.onProgress(i + 1, frameFiles.size());
+                    }
+                    continue;
+                }
                 Bitmap bitmap = decode(frameFiles.get(i));
                 try {
-                    int top = segments.sourceTops[i];
-                    int bottom = segments.sourceBottoms[i];
                     for (int blockTop = top; blockTop < bottom; blockTop += blockRows) {
                         int rows = Math.min(blockRows, bottom - blockTop);
                         bitmap.getPixels(argb, 0, width, 0, blockTop, width, rows);
@@ -607,8 +625,25 @@ final class StreamingLongScreenshotStitcher {
         return bitmap;
     }
 
+    static int monotonicSplit(
+            int requestedSplit,
+            int overlap,
+            Rect previousMatch,
+            int previousSourceTop) {
+        int boundedOverlap = Math.max(0, overlap);
+        int split = clamp(requestedSplit, 0, boundedOverlap);
+        int minSplit = clamp(
+                previousSourceTop - (previousMatch.bottom - boundedOverlap),
+                0,
+                boundedOverlap);
+        // ponytail: pairwise low-ink seams are retained, but may only move forward so a middle
+        // frame becomes explicitly redundant instead of negative-height; a global Top-K path is
+        // the upgrade for jointly optimizing every seam.
+        return Math.max(split, minSplit);
+    }
+
     private static void validateSegment(int index, int top, int bottom, int frameHeight) {
-        if (top < 0 || bottom > frameHeight || bottom <= top) {
+        if (top < 0 || bottom > frameHeight || bottom < top) {
             throw new IllegalArgumentException(WhiteYunScreenshotApp.text(
                     R.string.error_stream_empty_frame_region,
                     index + 1,

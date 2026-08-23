@@ -462,4 +462,10 @@
     <string name="self_test_frames_incomplete">最近原始幀不完整</string>
     <string name="self_test_queued">已將%1$d訊框加入後台拼接佇列：%2$s</string>
     <string name="self_test_queue_failed">復原佇列失敗：%1$s</string>
+    <string name="quick_tile_title">通知欄快速設定</string>
+    <string name="quick_tile_body">將「擷取截圖」加入快速設定，之後可從通知欄快速開始截圖。</string>
+    <string name="quick_tile_manual_body">此 Android 版本需要手動加入：展開快速設定，點選編輯，再將「擷取截圖」拖入通知欄。</string>
+    <string name="quick_tile_add">加入快速設定</string>
+    <string name="quick_tile_ready">「擷取截圖」快速設定已加入或已經存在。</string>
+    <string name="quick_tile_not_added">無法加入快速設定（結果代碼：%1$d）。你仍可在快速設定的編輯頁面手動加入。</string>
 </resources>

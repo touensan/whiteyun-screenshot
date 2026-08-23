@@ -462,4 +462,10 @@
     <string name="self_test_frames_incomplete">Frame asli terbaru tidak lengkap</string>
     <string name="self_test_queued">Frame%1$dtelah ditambahkan ke antrean penggabungan latar belakang:%2$s</string>
     <string name="self_test_queue_failed">Gagal memulihkan antrean:%1$s</string>
+    <string name="quick_tile_title">Quick Settings shortcut</string>
+    <string name="quick_tile_body">Add Capture screenshot to Quick Settings for fast access from the notification shade.</string>
+    <string name="quick_tile_manual_body">This Android version needs manual setup. Expand Quick Settings, tap Edit, then drag Capture screenshot into the panel.</string>
+    <string name="quick_tile_add">Add to Quick Settings</string>
+    <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
+    <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
 </resources>

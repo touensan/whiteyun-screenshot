@@ -6,7 +6,9 @@ import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.StatusBarManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
@@ -19,6 +21,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapRegionDecoder;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -1036,6 +1039,16 @@ public class MainActivity extends LocalizedActivity {
                 getString(R.string.c52_status_bar_title),
                 getString(R.string.c52_status_bar_body),
                 captureStatusBar));
+        Button addQuickTile = actionButton(R.string.quick_tile_add);
+        addQuickTile.setOnClickListener(view -> requestCaptureQuickSettingsTile(addQuickTile));
+        settingsContent.addView(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? settingsPanel(
+                        getString(R.string.quick_tile_title),
+                        getString(R.string.quick_tile_body),
+                        addQuickTile)
+                : settingsPanel(
+                        getString(R.string.quick_tile_title),
+                        getString(R.string.quick_tile_manual_body)));
         settingsContent.addView(settingsPanel(
                 getString(R.string.c14_support_overview_title),
                 getString(R.string.c14_support_overview_body)));
@@ -1239,6 +1252,42 @@ public class MainActivity extends LocalizedActivity {
             startActivity(Intent.createChooser(intent, getString(R.string.c14_support_feedback)));
         } catch (Exception exception) {
             settingsStatus.setText(getString(R.string.c14_support_action_failed, exception.getMessage()));
+        }
+    }
+
+    private void requestCaptureQuickSettingsTile(Button button) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        StatusBarManager manager = getSystemService(StatusBarManager.class);
+        if (manager == null) {
+            settingsStatus.setText(getString(R.string.quick_tile_not_added, -1));
+            return;
+        }
+        button.setEnabled(false);
+        try {
+            manager.requestAddTileService(
+                    new ComponentName(this, CaptureTileService.class),
+                    getString(R.string.capture_screenshot),
+                    Icon.createWithResource(this, R.drawable.ic_stat_capture),
+                    getMainExecutor(),
+                    result -> {
+                        button.setEnabled(true);
+                        if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
+                                || result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                            settingsStatus.setText(R.string.quick_tile_ready);
+                            Toast.makeText(this, R.string.quick_tile_ready, Toast.LENGTH_SHORT).show();
+                        } else {
+                            String message = getString(R.string.quick_tile_not_added, result);
+                            settingsStatus.setText(message);
+                            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        } catch (RuntimeException exception) {
+            button.setEnabled(true);
+            String message = getString(R.string.quick_tile_not_added, -1);
+            settingsStatus.setText(message);
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         }
     }
 

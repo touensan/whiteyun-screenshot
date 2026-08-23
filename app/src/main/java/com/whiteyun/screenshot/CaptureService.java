@@ -947,7 +947,7 @@ public class CaptureService extends LocalizedService {
                             FRAME_AUTO_SAMPLE,
                             R.string.c4_status_preparing_sample,
                             R.string.c4_status_sampling,
-                            speedMode ? AUTO_FAST_FRAME_PREPARE_MS : 900)) {
+                            AUTO_FAST_FRAME_PREPARE_MS)) {
                     finishOrStopAutoAfterFailure(
                             "frame_request_busy_after_scroll",
                             getString(R.string.c4_status_failed, getString(R.string.c2_status_save_busy)));
