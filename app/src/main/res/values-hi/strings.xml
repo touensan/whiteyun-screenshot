@@ -468,4 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_title">लंबे स्क्रीनशॉट अपने आप सेव करें</string>
+    <string name="auto_save_body">जोड़ने के बाद गैलरी में सेव करें। अगर जोड़ की जाँच ज़रूरी है तो केवल ड्राफ़्ट रखें।</string>
+    <string name="auto_save_done">गैलरी में सेव हो गया</string>
 </resources>

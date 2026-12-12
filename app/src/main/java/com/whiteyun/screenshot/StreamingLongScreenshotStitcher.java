@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 final class StreamingLongScreenshotStitcher {
     private static final String TAG = "WhiteYunStreamingStitch";
@@ -30,6 +32,64 @@ final class StreamingLongScreenshotStitcher {
     private static final int PATH_STABILITY_TOLERANCE = 96;
     private static final int SESSION_PATH_STABILITY_TOLERANCE = 48;
     private static final int SESSION_PATH_MIN_SUPPORT = 3;
+
+    // Only the first three seams always take the full search. Later seams can use
+    // the session trajectory. A missed prediction falls back to the normal queue.
+    static final class EarlySeams {
+        private static volatile EarlySeams queued;
+        private final AtomicBoolean busy = new AtomicBoolean();
+        private final AtomicReferenceArray<LongScreenshotStitcher.StitchPlan> plans =
+                new AtomicReferenceArray<>(PATH_MIN_SUPPORT);
+        private File firstFrame;
+
+        void schedule(List<File> frames, int delta, int frameBytes) {
+            int index = frames.size() - 2;
+            Runtime runtime = Runtime.getRuntime();
+            long available = runtime.maxMemory() - runtime.totalMemory() + runtime.freeMemory();
+            if (index < 0 || index >= plans.length() || available < 5L * frameBytes
+                    || !busy.compareAndSet(false, true)) {
+                return;
+            }
+            File first = frames.get(index);
+            File second = frames.get(index + 1);
+            Thread analysis = new Thread(() -> {
+                Bitmap previous = null;
+                Bitmap next = null;
+                try {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    previous = decode(first);
+                    next = decode(second);
+                    plans.set(index, LongScreenshotStitcher.analyze(
+                            Arrays.asList(previous, next), true, new int[]{0, delta}));
+                } catch (IOException | RuntimeException | OutOfMemoryError skipped) {
+                    Log.d(TAG, "Early analysis deferred to queue");
+                } finally {
+                    if (previous != null) previous.recycle();
+                    if (next != null) next.recycle();
+                    busy.set(false);
+                }
+            }, "whiteyun-early-seam");
+            analysis.start();
+        }
+
+        void publish(File first) {
+            firstFrame = first;
+            queued = this;
+        }
+
+        static LongScreenshotStitcher.StitchPlan lookup(File first, int seam, Rect[] matchRects) {
+            EarlySeams session = queued;
+            if (session == null || !first.equals(session.firstFrame) || seam > session.plans.length()) {
+                return null;
+            }
+            LongScreenshotStitcher.StitchPlan plan = session.plans.get(seam - 1);
+            if (plan == null || !Arrays.equals(plan.matchRects, matchRects)) {
+                return null;
+            }
+            Log.d(TAG, "Reused early seam " + seam);
+            return plan;
+        }
+    }
 
     private StreamingLongScreenshotStitcher() {
     }
@@ -169,6 +229,7 @@ final class StreamingLongScreenshotStitcher {
 
         int[] staticInsets = detectStaticInsets(frameFiles);
 
+        LongScreenshotStitcher.FrameFeatures previousFeatures = null;
         Bitmap previous = decode(frameFiles.get(0));
         try {
             for (int i = 1; i < count; i++) {
@@ -177,6 +238,11 @@ final class StreamingLongScreenshotStitcher {
                     ArrayList<Bitmap> pair = new ArrayList<>(2);
                     pair.add(previous);
                     pair.add(next);
+                    LongScreenshotStitcher.PreparedFrames prepared = LongScreenshotStitcher.prepareFrames(
+                            pair, staticInsets[0], staticInsets[1]);
+                    if (previousFeatures != null && previousFeatures.width == prepared.width) {
+                        prepared.features[0] = previousFeatures;
+                    }
                     int delta = scrollDeltas != null && i < scrollDeltas.length
                             ? Math.max(0, scrollDeltas[i])
                             : 0;
@@ -188,10 +254,7 @@ final class StreamingLongScreenshotStitcher {
                             && hasStableSessionTrajectory(
                                     overlaps, manualRequired, noMovement, i, expectedOverlap)) {
                         pathPlan = LongScreenshotStitcher.analyzePairWithPathExpectedOverlap(
-                                pair,
-                                expectedOverlap,
-                                staticInsets[0],
-                                staticInsets[1]);
+                                prepared, expectedOverlap);
                         pathSupported = !pathPlan.manualRequired[1]
                                 && LongScreenshotStitcher.supportsSessionTrajectoryExpectedOverlap(
                                         expectedOverlap,
@@ -208,22 +271,16 @@ final class StreamingLongScreenshotStitcher {
                                 + " accepted=" + pathSupported
                                 + " reason=" + pathPlan.seamMessages[1]);
                     }
-                    LongScreenshotStitcher.StitchPlan pairPlan = pathSupported
-                            ? pathPlan
-                            : LongScreenshotStitcher.analyze(
-                                    pair,
-                                    true,
-                                    new int[] {0, delta},
-                                    staticInsets[0],
-                                    staticInsets[1]);
+                    LongScreenshotStitcher.StitchPlan pairPlan = pathSupported ? pathPlan
+                            : EarlySeams.lookup(frameFiles.get(0), i, prepared.matchRects);
+                    if (pairPlan == null) {
+                        pairPlan = LongScreenshotStitcher.buildPlan(prepared, true, true, new int[] {0, delta});
+                    }
                     if (pairPlan.manualRequired[1]
                             && expectedOverlap > 0
                             && pathPlan == null) {
                         pathPlan = LongScreenshotStitcher.analyzePairWithPathExpectedOverlap(
-                                pair,
-                                expectedOverlap,
-                                staticInsets[0],
-                                staticInsets[1]);
+                                prepared, expectedOverlap);
                         Log.i(TAG, "path-retry seam=" + i
                                 + " expected=" + expectedOverlap
                                 + " overlap=" + pathPlan.overlaps[1]
@@ -304,6 +361,7 @@ final class StreamingLongScreenshotStitcher {
                         matchRects[i - 1] = new Rect(previousMatch);
                     }
                     matchRects[i] = new Rect(nextMatch);
+                    previousFeatures = prepared.features[1];
                 } finally {
                     previous.recycle();
                     previous = next;

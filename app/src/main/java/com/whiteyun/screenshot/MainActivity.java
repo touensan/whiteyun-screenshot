@@ -113,6 +113,19 @@ public class MainActivity extends LocalizedActivity {
             getWindow().setDecorFitsSystemWindows(true);
         }
         projectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        if (this instanceof CaptureTileService.AuthorizationActivity) {
+            status = new TextView(this);
+            pendingSpeedMode = AppPreferences.isSpeedModeEnabled(this);
+            pendingReverseScroll = AppPreferences.isReverseAutoScrollEnabled(this);
+            pendingCaptureMode = AppPreferences.isAutoScrollEnabled(this) ? CaptureService.MODE_AUTO
+                    : AppPreferences.isManualCaptureEnabled(this) ? CaptureService.MODE_MANUAL : CaptureService.MODE_CORE;
+            if (savedInstanceState == null) {
+                handleCaptureTileIntent(getIntent());
+            } else {
+                startAfterNotificationPermission = true;
+            }
+            return;
+        }
         setContentView(R.layout.activity_main);
         configureActionBar();
         applyActionBarOffset();
@@ -184,7 +197,15 @@ public class MainActivity extends LocalizedActivity {
             return;
         }
         intent.setAction(null);
-        mainScroll.post(this::startScreenshotCaptureFromOptions);
+        if (this instanceof CaptureTileService.AuthorizationActivity) {
+            if (CaptureService.MODE_AUTO.equals(pendingCaptureMode)) {
+                startAutoCaptureFlow();
+            } else {
+                startCaptureFlow(pendingCaptureMode);
+            }
+        } else {
+            mainScroll.post(this::startScreenshotCaptureFromOptions);
+        }
     }
 
     private void configureActionBar() {
@@ -244,6 +265,9 @@ public class MainActivity extends LocalizedActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (this instanceof CaptureTileService.AuthorizationActivity) {
+            return;
+        }
         StitchQueueService.resumePending(this);
         loadDrafts();
         if (selectedTab == TAB_HISTORY) {
@@ -425,6 +449,7 @@ public class MainActivity extends LocalizedActivity {
         if (!isAutoScrollAccessibilityEnabled()) {
             requestAccessibilityPermission();
             Toast.makeText(this, R.string.c4_toast_accessibility_needed, Toast.LENGTH_LONG).show();
+            finishTileAuthorization();
             return;
         }
         startCaptureFlow(CaptureService.MODE_AUTO);
@@ -439,6 +464,7 @@ public class MainActivity extends LocalizedActivity {
         if (!Settings.canDrawOverlays(this)) {
             requestOverlayPermission();
             Toast.makeText(this, R.string.c2_toast_overlay_needed, Toast.LENGTH_LONG).show();
+            finishTileAuthorization();
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -448,6 +474,12 @@ public class MainActivity extends LocalizedActivity {
             return;
         }
         requestProjection();
+    }
+
+    private void finishTileAuthorization() {
+        if (this instanceof CaptureTileService.AuthorizationActivity) {
+            finish();
+        }
     }
 
     private void requestProjection() {
@@ -1028,6 +1060,15 @@ public class MainActivity extends LocalizedActivity {
                 getString(R.string.c52_stitch_notifications_title),
                 getString(R.string.c52_stitch_notifications_body),
                 stitchNotifications));
+        Switch autoSave = new Switch(this);
+        autoSave.setText(R.string.preview_save);
+        autoSave.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        autoSave.setTextColor(0xff111827);
+        autoSave.setChecked(AppPreferences.isAutoSaveEnabled(this));
+        autoSave.setOnCheckedChangeListener((button, checked) ->
+                AppPreferences.setAutoSaveEnabled(this, checked));
+        settingsContent.addView(settingsPanel(
+                getString(R.string.auto_save_title), getString(R.string.auto_save_body), autoSave));
         Switch captureStatusBar = new Switch(this);
         captureStatusBar.setText(R.string.c52_status_bar_toggle);
         captureStatusBar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -1431,6 +1472,7 @@ public class MainActivity extends LocalizedActivity {
                 requestProjection();
             } else {
                 status.setText(R.string.c6_status_notification_denied);
+                finishTileAuthorization();
             }
         }
     }
@@ -1443,6 +1485,7 @@ public class MainActivity extends LocalizedActivity {
         }
         if (resultCode != RESULT_OK || data == null) {
             status.setText(R.string.c2_status_projection_denied);
+            finishTileAuthorization();
             return;
         }
         Intent intent = new Intent(this, CaptureService.class);
@@ -1453,6 +1496,7 @@ public class MainActivity extends LocalizedActivity {
         intent.putExtra(CaptureService.EXTRA_SPEED_MODE, pendingSpeedMode);
         intent.putExtra(CaptureService.EXTRA_REVERSE_SCROLL, pendingReverseScroll);
         startForegroundService(intent);
+        finishTileAuthorization();
         status.setText(CaptureService.MODE_MANUAL.equals(pendingCaptureMode)
                 ? R.string.c3_status_starting
                 : CaptureService.MODE_AUTO.equals(pendingCaptureMode)

@@ -42,6 +42,8 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -169,6 +171,7 @@ public class CaptureService extends LocalizedService {
     private AutoScrollEvidenceStore.Session autoEvidenceSession;
     private int autoFrameAttempts;
     private File autoFrameDir;
+    private StreamingLongScreenshotStitcher.EarlySeams earlySeams;
     private int stitchState = STITCH_IDLE;
 
     private interface FrameWriteProgress {
@@ -692,7 +695,7 @@ public class CaptureService extends LocalizedService {
                         : request == FRAME_MANUAL_SAMPLE
                                 ? MANUAL_CAPTURE_OVERLAY_HIDE_MS
                                 : CAPTURE_OVERLAY_HIDE_MS;
-                frameHandler.postDelayed(() -> captureFrameNow(request, token), hideDelay);
+                frameHandler.postDelayed(() -> captureFrameNow(request, token, null, 0), hideDelay);
             });
         }, Math.max(0, preparationDelayMs));
         frameHandler.postDelayed(() -> {
@@ -726,16 +729,68 @@ public class CaptureService extends LocalizedService {
         }
     }
 
-    private void captureFrameNow(int request, int token) {
-        int requestManualGeneration = activeManualCaptureGeneration;
-        if (activeFrameRequestToken != token
-                || !frameRequestInFlight.compareAndSet(request, FRAME_NONE)) {
-            return;
+    // ponytail: soft text edges suggest a low-resolution document tile. Bound the wait
+    // to 900 ms; slow remote renderers may still need a manual capture after loading.
+    static boolean hasSoftDetail(ByteBuffer pixels, int width, int height, int stride, int pixelStride) {
+        if (pixelStride < 3 || width < 16 || height < 16 || stride < width * pixelStride
+                || (long) (height - 1) * stride + (long) width * pixelStride > pixels.limit()) {
+            return false;
         }
-        activeFrameRequestToken = 0;
-        Image image = null;
+        int edges = 0;
+        int ramps = 0;
+        for (int y = height / 8; y < height * 7 / 8; y += Math.max(1, height / 100)) {
+            for (int x = width / 8; x < width * 7 / 8; x += Math.max(1, width / 96)) {
+                int i = y * stride + x * pixelStride + 1;
+                int value = pixels.get(i) & 255;
+                int change = (pixels.get(i + pixelStride) & 255) - value;
+                if (Math.abs(change) >= 10) {
+                    edges++;
+                    int before = value - (pixels.get(i - pixelStride) & 255);
+                    int after = (pixels.get(i + 2 * pixelStride) & 255) - value - change;
+                    if (Math.abs(change) < 88 && (change * before > 100 || change * after > 100)) {
+                        ramps++;
+                    }
+                }
+            }
+        }
+        return edges >= 40 && ramps * 3 > edges * 2;
+    }
+
+    private void captureFrameNow(int request, int token, Image candidate, int attempt) {
+        int requestManualGeneration = activeManualCaptureGeneration;
+        Image image = candidate;
+        boolean deferred = false;
         try {
-            image = imageReader == null ? null : imageReader.acquireLatestImage();
+            if (activeFrameRequestToken != token || frameRequestInFlight.get() != request || sessionEnding) {
+                return;
+            }
+            if (imageReader != null) {
+                // With maxImages=2, holding a fallback leaves one slot for a replacement.
+                Image fresh = image == null ? imageReader.acquireLatestImage() : imageReader.acquireNextImage();
+                if (fresh != null) {
+                    if (image != null) {
+                        image.close();
+                    }
+                    image = fresh;
+                }
+                if (request != FRAME_SINGLE_SAVE && attempt < 5 && image != null) {
+                    Image.Plane plane = image.getPlanes()[0];
+                    if (fresh == null || hasSoftDetail(plane.getBuffer(), image.getWidth(), image.getHeight(),
+                            plane.getRowStride(), plane.getPixelStride())) {
+                        Image fallback = image;
+                        Handler handler = captureHandler;
+                        if (handler != null && handler.postDelayed(
+                                () -> captureFrameNow(request, token, fallback, attempt + 1), 180)) {
+                            deferred = true;
+                            return;
+                        }
+                    }
+                }
+            }
+            if (activeFrameRequestToken != token || !frameRequestInFlight.compareAndSet(request, FRAME_NONE)) {
+                return;
+            }
+            activeFrameRequestToken = 0;
             if (image == null) {
                 if (request == FRAME_AUTO_SAMPLE) {
                     recordAutoEvent("frame_missing", "ImageReader returned null");
@@ -798,11 +853,17 @@ public class CaptureService extends LocalizedService {
                 }
             }
         } finally {
-            if (image != null) {
-                image.close();
-            }
-            if (request != FRAME_AUTO_SAMPLE) {
-                mainHandler.post(this::showOverlay);
+            if (!deferred) {
+                if (image != null) {
+                    image.close();
+                }
+                if (activeFrameRequestToken == token) {
+                    frameRequestInFlight.compareAndSet(request, FRAME_NONE);
+                    activeFrameRequestToken = 0;
+                }
+                if (request != FRAME_AUTO_SAMPLE && !sessionEnding && frameRequestInFlight.get() == FRAME_NONE) {
+                    mainHandler.post(this::showOverlay);
+                }
             }
         }
     }
@@ -850,15 +911,18 @@ public class CaptureService extends LocalizedService {
             bitmap.recycle();
             throw exception;
         }
+        if (firstFrame) {
+            earlySeams = new StreamingLongScreenshotStitcher.EarlySeams();
+        }
+        if (!autoScrollReverseDirection && !firstFrame && earlySeams != null) {
+            earlySeams.schedule(autoFrameFiles, scrollDelta, bitmap.getAllocationByteCount());
+        }
         manualFrames.add(bitmap);
         if (manualFrames.size() > AUTO_MEMORY_FRAME_LIMIT) {
-            // ponytail: both long-shot modes spool every frame and retain only the newest Bitmap; pairwise decode is the upgrade path that removes even this one-frame residency.
-            for (int i = 0; i < manualFrames.size() - 1; i++) {
-                Bitmap old = manualFrames.get(i);
-                if (old != null && !old.isRecycled()) {
-                    old.recycle();
-                }
-                manualFrames.set(i, null);
+            int expired = manualFrames.size() - AUTO_MEMORY_FRAME_LIMIT - 1;
+            Bitmap old = manualFrames.set(expired, null);
+            if (old != null && !old.isRecycled()) {
+                old.recycle();
             }
         }
         frameScrollDeltas.add(scrollDelta);
@@ -1100,6 +1164,9 @@ public class CaptureService extends LocalizedService {
                         autoFrameDir,
                         autoFrameFilesForStitch(),
                         deltas);
+                if (!autoScrollReverseDirection && earlySeams != null) {
+                    earlySeams.publish(job.frameFiles.get(0));
+                }
                 if (autoMode) {
                     recordAutoEvent("stitch_queued", job.id);
                     closeAutoEvidence("stitch_queued", true);
@@ -1887,8 +1954,69 @@ public class CaptureService extends LocalizedService {
             params.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
             params.y = 0;
         }
+        if (overlayStage == OVERLAY_STAGE_READY || !MODE_AUTO.equals(captureMode)) {
+            enablePanelDrag(panel, params);
+        }
         windowManager.addView(panel, params);
         overlayView = panel;
+    }
+
+    private void enablePanelDrag(LinearLayout panel, WindowManager.LayoutParams params) {
+        SharedPreferences position = getSharedPreferences("capture_panel", MODE_PRIVATE);
+        params.gravity = Gravity.LEFT | Gravity.TOP;
+        panel.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (r - l == oldR - oldL && b - t == oldB - oldT) {
+                return;
+            }
+            DisplaySpec screen = displaySpec();
+            int maxX = Math.max(0, screen.width - view.getWidth());
+            int maxY = Math.max(0, screen.height - view.getHeight()
+                    - systemBarPixels("navigation_bar_height") - systemBarPixels("status_bar_height"));
+            params.x = position.contains("x") ? Math.round(maxX * position.getFloat("x", 0)) : dp(16);
+            params.y = Math.round(maxY * position.getFloat("y", 0.5f));
+            windowManager.updateViewLayout(panel, params);
+        });
+        class Drag implements View.OnTouchListener, View.OnLongClickListener {
+            private boolean dragging;
+            private float offsetX;
+            private float offsetY;
+
+            @Override
+            public boolean onLongClick(View view) {
+                dragging = true;
+                return true;
+            }
+
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    dragging = false;
+                    offsetX = event.getRawX() - params.x;
+                    offsetY = event.getRawY() - params.y;
+                } else if (dragging && action != MotionEvent.ACTION_CANCEL) {
+                    DisplaySpec screen = displaySpec();
+                    int maxX = Math.max(1, screen.width - panel.getWidth());
+                    int maxY = Math.max(1, screen.height - panel.getHeight()
+                            - systemBarPixels("navigation_bar_height") - systemBarPixels("status_bar_height"));
+                    params.x = Math.max(0, Math.min(maxX, Math.round(event.getRawX() - offsetX)));
+                    params.y = Math.max(0, Math.min(maxY, Math.round(event.getRawY() - offsetY)));
+                    windowManager.updateViewLayout(panel, params);
+                    if (action == MotionEvent.ACTION_UP) {
+                        position.edit().putFloat("x", params.x / (float) maxX)
+                                .putFloat("y", params.y / (float) maxY).apply();
+                    }
+                }
+                // The button suppresses click after a handled long press and keeps keyboard clicks.
+                return false;
+            }
+        }
+        Drag drag = new Drag();
+        for (int i = 0; i < panel.getChildCount(); i++) {
+            View child = panel.getChildAt(i);
+            child.setOnLongClickListener(drag);
+            child.setOnTouchListener(drag);
+        }
     }
 
     private void addAutoRunningPanel(LinearLayout panel) {
@@ -2334,6 +2462,7 @@ public class CaptureService extends LocalizedService {
             }
         }
         manualFrames.clear();
+        earlySeams = null;
         frameScrollDeltas.clear();
         autoFrameFiles.clear();
         if (autoFrameDir != null) {

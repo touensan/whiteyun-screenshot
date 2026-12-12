@@ -115,6 +115,22 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
         }
     }
 
+    private static void checkDocumentSamples() {
+        int stride = 100 * 4;
+        java.nio.ByteBuffer pixels = java.nio.ByteBuffer.allocate(stride * 96);
+        check(!CaptureService.hasSoftDetail(pixels, 96, 96, stride, 4), "blank page delayed");
+        for (int contrast : new int[]{36, 220}) {
+            for (int y = 0; y < 96; y++) {
+                for (int x = 0; x < 96; x++) {
+                    int value = contrast == 36 ? Math.abs(x % 12 - 6) * contrast : (x % 8 < 4 ? contrast : 0);
+                    pixels.put(y * stride + x * 4 + 1, (byte) value);
+                }
+            }
+            check(CaptureService.hasSoftDetail(pixels, 96, 96, stride, 4) == (contrast == 36),
+                    "document edge classification " + contrast);
+        }
+    }
+
     private void runSelfTest(String runId) {
         ArrayList<Bitmap> frames = new ArrayList<>();
         Bitmap conversation = null;
@@ -124,6 +140,7 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
         try {
             runCaptureColorSpaceCheck();
             runDynamicDuplicateCheck();
+            checkDocumentSamples();
             Rect topPreview = PreviewActivity.previewSourceWindow(
                     1440, 31681, 0, 0, 1440, 0, 2952);
             check(topPreview.top == 0 && topPreview.bottom == 2952,
@@ -562,6 +579,9 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
                 StreamingLongScreenshotStitcher.writeFramePng(frames.get(i), file);
                 files.add(file);
             }
+            StreamingLongScreenshotStitcher.EarlySeams early = new StreamingLongScreenshotStitcher.EarlySeams();
+            early.schedule(files.subList(0, 2), SCROLL_DELTA_HINTS[1], frames.get(0).getAllocationByteCount());
+            early.publish(files.get(0));
             File output = new File(dir, "streamed.png");
             StreamingLongScreenshotStitcher.Result result = StreamingLongScreenshotStitcher.stitch(
                     files,

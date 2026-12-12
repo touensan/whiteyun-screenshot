@@ -468,4 +468,7 @@
     <string name="quick_tile_add">添加到快捷设置</string>
     <string name="quick_tile_ready">“捕获截图”快捷方式已添加或已经存在。</string>
     <string name="quick_tile_not_added">未能添加快捷方式（结果代码：%1$d）。你仍可在快捷设置的编辑页面手动添加。</string>
+    <string name="auto_save_title">长截屏自动保存</string>
+    <string name="auto_save_body">拼接成功后自动保存到相册。需要检查接缝时仅保留草稿。</string>
+    <string name="auto_save_done">长图已保存到相册</string>
 </resources>

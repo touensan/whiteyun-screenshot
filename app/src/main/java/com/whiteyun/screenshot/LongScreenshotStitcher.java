@@ -239,7 +239,10 @@ final class LongScreenshotStitcher {
             int expectedOverlap,
             int staticTop,
             int staticBottom) {
-        PreparedFrames prepared = prepareFrames(frames, staticTop, staticBottom);
+        return analyzePairWithPathExpectedOverlap(prepareFrames(frames, staticTop, staticBottom), expectedOverlap);
+    }
+
+    static StitchPlan analyzePairWithPathExpectedOverlap(PreparedFrames prepared, int expectedOverlap) {
         if (prepared.frames.size() != 2) {
             throw new IllegalArgumentException(WhiteYunScreenshotApp.text(R.string.error_seam_pair_only));
         }
@@ -348,7 +351,7 @@ final class LongScreenshotStitcher {
         return safeViewportCropTop(prepared, 1, safeOverlap);
     }
 
-    private static StitchPlan buildPlan(
+    static StitchPlan buildPlan(
             PreparedFrames prepared,
             boolean keepRejectedSuggestion,
             boolean autoMode,
@@ -774,8 +777,8 @@ final class LongScreenshotStitcher {
     }
 
     private static int estimateScrollDelta(PreparedFrames prepared, int seamIndex, int fullOverlap) {
-        Bitmap previous = prepared.frames.get(seamIndex - 1);
-        Bitmap next = prepared.frames.get(seamIndex);
+        FrameFeatures previous = featuresFor(prepared, seamIndex - 1);
+        FrameFeatures next = featuresFor(prepared, seamIndex);
         Rect previousContent = prepared.matchRects[seamIndex - 1];
         Rect nextContent = prepared.matchRects[seamIndex];
         int maxSearchOverlap = maxSearchOverlap(previousContent, nextContent, true, -1);
@@ -823,9 +826,9 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreFastOverlap(
-            Bitmap previous,
+            FrameFeatures previous,
             Rect previousContent,
-            Bitmap next,
+            FrameFeatures next,
             Rect nextContent,
             int width,
             int overlap) {
@@ -904,14 +907,14 @@ final class LongScreenshotStitcher {
                     WhiteYunScreenshotApp.text(R.string.seam_duplicate_skipped));
         }
 
+        Candidate[] detailCache = new Candidate[maxSearchOverlap + 1];
         // ponytail: estimated deltas do not get confidence bonuses or early exits; untrusted hints must pass
         // through the full search so chat transcripts keep every text row.
         if (trustedExpectedOverlap && expectedOverlap >= minOverlap && expectedOverlap <= maxSearchOverlap) {
             if (allowExactExpectedOverlap) {
                 Candidate exact = scoreCandidate(
-                        previous,
+                        detailCache,
                         previousContent,
-                        next,
                         nextContent,
                         previousFeatures,
                         nextFeatures,
@@ -936,9 +939,8 @@ final class LongScreenshotStitcher {
             int guidedTo = clamp(expectedOverlap + 48, minOverlap, maxSearchOverlap);
             for (int overlap = guidedFrom; overlap <= guidedTo; overlap += 4) {
                 addCandidate(guided, scoreCandidate(
-                        previous,
+                        detailCache,
                         previousContent,
-                        next,
                         nextContent,
                         previousFeatures,
                         nextFeatures,
@@ -954,9 +956,8 @@ final class LongScreenshotStitcher {
                         overlap <= Math.min(guidedTo, guidedPeak + 3);
                         overlap++) {
                     addCandidate(guided, scoreCandidate(
-                            previous,
+                            detailCache,
                             previousContent,
-                            next,
                             nextContent,
                             previousFeatures,
                             nextFeatures,
@@ -989,9 +990,7 @@ final class LongScreenshotStitcher {
         int peakSeparation = Math.max(48, fullOverlap / 32);
         if (nominationExpectedOverlap >= minOverlap && nominationExpectedOverlap <= maxSearchOverlap) {
             addCandidate(coarse, scoreCoarseCandidate(
-                    previous,
                     previousContent,
-                    next,
                     nextContent,
                     previousFeatures,
                     nextFeatures,
@@ -1002,9 +1001,7 @@ final class LongScreenshotStitcher {
         }
         for (int overlap = minOverlap; overlap <= maxSearchOverlap; overlap += coarseStep) {
             addCandidate(coarse, scoreCoarseCandidate(
-                    previous,
                     previousContent,
-                    next,
                     nextContent,
                     previousFeatures,
                     nextFeatures,
@@ -1026,9 +1023,8 @@ final class LongScreenshotStitcher {
             Candidate localBest = null;
             for (int overlap = from; overlap <= to; overlap += 4) {
                 Candidate scored = scoreCandidate(
-                        previous,
+                        detailCache,
                         previousContent,
-                        next,
                         nextContent,
                         previousFeatures,
                         nextFeatures,
@@ -1045,9 +1041,8 @@ final class LongScreenshotStitcher {
             int denseTo = clamp(localBest.overlap + 4, minOverlap, maxSearchOverlap);
             for (int overlap = denseFrom; overlap <= denseTo; overlap++) {
                 Candidate scored = scoreCandidate(
-                        previous,
+                        detailCache,
                         previousContent,
-                        next,
                         nextContent,
                         previousFeatures,
                         nextFeatures,
@@ -1157,9 +1152,8 @@ final class LongScreenshotStitcher {
     }
 
     private static Candidate scoreCandidate(
-            Bitmap previous,
+            Candidate[] detailCache,
             Rect previousContent,
-            Bitmap next,
             Rect nextContent,
             FrameFeatures previousFeatures,
             FrameFeatures nextFeatures,
@@ -1168,15 +1162,18 @@ final class LongScreenshotStitcher {
             boolean detailed,
             boolean autoMode,
             int expectedOverlap) {
+        if (detailCache[overlap] != null) {
+            return detailCache[overlap];
+        }
         int rows = detailed ? Math.max(8, Math.min(32, overlap / 10)) : Math.max(5, Math.min(20, overlap / 18));
         int columns = detailed ? 24 : 16;
-        int colorScore = scoreMaskedOverlap(previous, previousContent, next, nextContent, width, overlap, rows, columns);
-        int edgeScore = scoreOverlapEdges(previous, previousContent, next, nextContent, width, overlap, rows, columns);
-        int seamScore = scoreSeamBoundary(previous, previousContent, next, nextContent, width, overlap);
-        int templateScore = scoreTexturedTemplate(previous, previousContent, next, nextContent, width, overlap, detailed);
+        int colorScore = scoreMaskedOverlap(previousFeatures, previousContent, nextFeatures, nextContent, width, overlap, rows, columns);
+        int edgeScore = scoreOverlapEdges(previousFeatures, previousContent, nextFeatures, nextContent, width, overlap, rows, columns);
+        int seamScore = scoreSeamBoundary(previousFeatures, previousContent, nextFeatures, nextContent, width, overlap);
+        int templateScore = scoreTexturedTemplate(previousFeatures, previousContent, nextFeatures, nextContent, width, overlap, detailed);
         int textureScore = Math.min(
-                scoreOverlapTexture(previous, previousContent.bottom - overlap, overlap, width, rows, columns),
-                scoreOverlapTexture(next, nextContent.top, overlap, width, rows, columns));
+                scoreOverlapTexture(previousFeatures, previousContent.bottom - overlap, overlap, width, rows, columns),
+                scoreOverlapTexture(nextFeatures, nextContent.top, overlap, width, rows, columns));
         BlockConsensus consensus = scoreBlockConsensus(
                 previousContent,
                 nextContent,
@@ -1236,15 +1233,13 @@ final class LongScreenshotStitcher {
                     VISUAL_RANK_PRIOR_MAX,
                     smallOverlapPenalty + largeOverlapPenalty + targetOverlapPenalty);
         }
-        return new Candidate(overlap, visualScore, visualScore + rankPenalty,
+        return detailCache[overlap] = new Candidate(overlap, visualScore, visualScore + rankPenalty,
                 colorScore, edgeScore, seamScore, textureScore,
                 consensus.consensusScore, consensus.supportBlocks);
     }
 
     private static Candidate scoreCoarseCandidate(
-            Bitmap previous,
             Rect previousContent,
-            Bitmap next,
             Rect nextContent,
             FrameFeatures previousFeatures,
             FrameFeatures nextFeatures,
@@ -1253,7 +1248,7 @@ final class LongScreenshotStitcher {
             boolean autoMode,
             int expectedOverlap) {
         int fastScore = scoreFastOverlap(
-                previous, previousContent, next, nextContent, width, overlap);
+                previousFeatures, previousContent, nextFeatures, nextContent, width, overlap);
         int templateScore = scoreTexturedTranslation(
                 previousContent,
                 nextContent,
@@ -1455,9 +1450,9 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreMaskedOverlap(
-            Bitmap previous,
+            FrameFeatures previous,
             Rect previousContent,
-            Bitmap next,
+            FrameFeatures next,
             Rect nextContent,
             int width,
             int overlap,
@@ -1479,9 +1474,9 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreOverlapEdges(
-            Bitmap previous,
+            FrameFeatures previous,
             Rect previousContent,
-            Bitmap next,
+            FrameFeatures next,
             Rect nextContent,
             int width,
             int overlap,
@@ -1507,9 +1502,9 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreSeamBoundary(
-            Bitmap previous,
+            FrameFeatures previous,
             Rect previousContent,
-            Bitmap next,
+            FrameFeatures next,
             Rect nextContent,
             int width,
             int overlap) {
@@ -1541,7 +1536,7 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreOverlapTexture(
-            Bitmap bitmap,
+            FrameFeatures bitmap,
             int startY,
             int height,
             int width,
@@ -1549,7 +1544,7 @@ final class LongScreenshotStitcher {
             int columns) {
         int total = 0;
         int samples = 0;
-        int bottom = Math.min(bitmap.getHeight() - 1, startY + height - 1);
+        int bottom = Math.min(bitmap.height - 1, startY + height - 1);
         int top = Math.max(0, startY);
         if (bottom <= top) {
             return 0;
@@ -1575,9 +1570,9 @@ final class LongScreenshotStitcher {
     }
 
     private static int scoreTexturedTemplate(
-            Bitmap previous,
+            FrameFeatures previous,
             Rect previousContent,
-            Bitmap next,
+            FrameFeatures next,
             Rect nextContent,
             int width,
             int overlap,
@@ -1718,6 +1713,13 @@ final class LongScreenshotStitcher {
         return (((color >> 16) & 0xff) * 30 + ((color >> 8) & 0xff) * 59 + (color & 0xff) * 11) / 100;
     }
 
+    private static int pixelEdge(FrameFeatures bitmap, int x, int y) {
+        int current = gray(bitmap.getPixel(x, y));
+        int left = gray(bitmap.getPixel(Math.max(0, x - 1), y));
+        int up = gray(bitmap.getPixel(x, Math.max(0, y - 1)));
+        return Math.abs(current - left) + Math.abs(current - up);
+    }
+
     private static int pixelEdge(Bitmap bitmap, int x, int y) {
         int current = gray(bitmap.getPixel(x, y));
         int left = gray(bitmap.getPixel(Math.max(0, x - 1), y));
@@ -1733,7 +1735,7 @@ final class LongScreenshotStitcher {
         return prepareFrames(frames, -1, -1);
     }
 
-    private static PreparedFrames prepareFrames(
+    static PreparedFrames prepareFrames(
             List<Bitmap> frames,
             int fixedStaticTop,
             int fixedStaticBottom) {
@@ -1789,10 +1791,14 @@ final class LongScreenshotStitcher {
         int height = bitmap.getHeight();
         byte[] grayValues = new byte[height * columns];
         short[] edgeValues = new short[height * columns];
+        FrameFeatures features = new FrameFeatures(width, height, columns, grayValues, edgeValues);
         int[] previousRow = new int[width];
         int[] currentRow = new int[width];
         for (int y = 0; y < height; y++) {
             bitmap.getPixels(currentRow, 0, width, 0, y, width, 1);
+            for (int i = 0; i < features.sampleXs.length; i++) {
+                features.colors[y * features.sampleXs.length + i] = currentRow[features.sampleXs[i]];
+            }
             int rowOffset = y * columns;
             for (int column = 0; column < columns; column++) {
                 int x = Math.min(width - 1, margin + column * FEATURE_X_STEP);
@@ -1807,7 +1813,7 @@ final class LongScreenshotStitcher {
             previousRow = currentRow;
             currentRow = swap;
         }
-        return new FrameFeatures(width, height, columns, grayValues, edgeValues);
+        return features;
     }
 
     private static int detectStaticEdge(List<Bitmap> frames, int width, boolean top) {
@@ -1875,7 +1881,7 @@ final class LongScreenshotStitcher {
         return copy;
     }
 
-    private static final class PreparedFrames {
+    static final class PreparedFrames {
         final List<Bitmap> frames;
         final Rect[] contentRects;
         final Rect[] matchRects;
@@ -1891,12 +1897,15 @@ final class LongScreenshotStitcher {
         }
     }
 
-    private static final class FrameFeatures {
+    static final class FrameFeatures {
         final int width;
         final int height;
         final int columns;
         final byte[] grayValues;
         final short[] edgeValues;
+        final int[] sampleXs;
+        final int[] offsets;
+        final int[] colors;
 
         FrameFeatures(int width, int height, int columns, byte[] grayValues, short[] edgeValues) {
             this.width = width;
@@ -1904,6 +1913,35 @@ final class LongScreenshotStitcher {
             this.columns = columns;
             this.grayValues = grayValues;
             this.edgeValues = edgeValues;
+            // Keep the exact RGB samples and their left neighbours, not a second full bitmap.
+            offsets = new int[width];
+            Arrays.fill(offsets, -1);
+            int count = 0;
+            for (int grid : new int[]{12, 16, 18, 24, 28}) {
+                for (int column = 0; column < grid; column++) {
+                    int x = sampleX(width, column, grid);
+                    offsets[x] = offsets[Math.max(0, x - 1)] = 0;
+                }
+            }
+            for (int offset : offsets) {
+                if (offset == 0) count++;
+            }
+            sampleXs = new int[count];
+            colors = new int[height * count];
+            int index = 0;
+            for (int x = 0; x < width; x++) {
+                if (offsets[x] == 0) {
+                    offsets[x] = index;
+                    sampleXs[index++] = x;
+                }
+            }
+        }
+
+        int getPixel(int x, int y) {
+            if (offsets[x] < 0) {
+                throw new IllegalArgumentException("Uncached sample column " + x);
+            }
+            return colors[y * sampleXs.length + offsets[x]];
         }
 
         int grayAt(int y, int column) {
