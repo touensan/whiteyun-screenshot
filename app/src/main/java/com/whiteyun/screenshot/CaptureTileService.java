@@ -11,6 +11,9 @@ public final class CaptureTileService extends TileService {
     static final String ACTION_CAPTURE =
             "com.whiteyun.screenshot.action.CAPTURE_FROM_QUICK_SETTINGS";
 
+    public static final class AuthorizationActivity extends MainActivity {
+    }
+
     @Override
     public void onStartListening() {
         super.onStartListening();
@@ -37,7 +40,7 @@ public final class CaptureTileService extends TileService {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     @SuppressWarnings("deprecation")
     private void launchCapture() {
-        Intent intent = new Intent(this, MainActivity.class)
+        Intent intent = new Intent(this, AuthorizationActivity.class)
                 .setAction(ACTION_CAPTURE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP

@@ -3,6 +3,8 @@ package com.whiteyun.screenshot;
 import android.app.Activity;
 import android.app.ActionBar;
 import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.database.Cursor;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -571,7 +573,7 @@ public class PreviewActivity extends LocalizedActivity {
             } else {
                 status.setText(getString(R.string.preview_saved, uri));
             }
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
             status.setText(getString(R.string.preview_save_failed, exception.getMessage()));
         }
     }
@@ -633,6 +635,12 @@ public class PreviewActivity extends LocalizedActivity {
             throw new IOException(getString(R.string.preview_missing));
         }
         if (imageFile != null && imageFile.isFile()) {
+            if (!hasCrop() && DraftStore.isDraftFile(this, imageFile)) {
+                savedUri = findAutoSaved(getContentResolver(), imageFile);
+                if (savedUri != null) {
+                    return savedUri;
+                }
+            }
             savedUri = hasCrop()
                     ? copyCroppedFileToMediaStore(imageFile, resultPrefix())
                     : copyFileToMediaStore(imageFile, resultPrefix(), mimeTypeForFile(imageFile));
@@ -679,28 +687,64 @@ public class PreviewActivity extends LocalizedActivity {
         return copyStreamToMediaStore(input, prefix, mimeType, 0, 0);
     }
 
+    private static String autoSaveName(File draft) {
+        return draft.getName().replace("WhiteYunDraft_", "WhiteYunLongShot_");
+    }
+
+    private static synchronized Uri findAutoSaved(ContentResolver resolver, File draft) {
+        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        try (Cursor rows = resolver.query(collection, new String[]{MediaStore.Images.Media._ID},
+                MediaStore.Images.Media.DISPLAY_NAME + "=? AND " + MediaStore.Images.Media.RELATIVE_PATH
+                        + "=? AND " + MediaStore.Images.Media.IS_PENDING + "=0",
+                new String[]{autoSaveName(draft), Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot/"}, null)) {
+            return rows != null && rows.moveToFirst() ? ContentUris.withAppendedId(collection, rows.getLong(0)) : null;
+        }
+    }
+
+    static synchronized Uri saveCompletedDraft(Context context, File draft, int width, int height) throws IOException {
+        ContentResolver resolver = context.getContentResolver();
+        Uri existing = findAutoSaved(resolver, draft);
+        if (existing != null) {
+            return existing;
+        }
+        try (FileInputStream input = new FileInputStream(draft)) {
+            return writeImage(resolver, input, autoSaveName(draft), "image/png", width, height);
+        }
+    }
+
     private Uri copyStreamToMediaStore(
             InputStream input,
             String prefix,
             String mimeType,
             int width,
             int height) throws IOException {
-        Uri uri = createPendingImage(prefix, mimeType, width, height);
-        try (OutputStream output = getContentResolver().openOutputStream(uri)) {
-            if (output == null) {
-                throw new IOException("MediaStore openOutputStream returned null");
+        return writeImage(getContentResolver(), input, imageName(prefix, mimeType), mimeType, width, height);
+    }
+
+    private static Uri writeImage(ContentResolver resolver, InputStream input, String name,
+            String mimeType, int width, int height) throws IOException {
+        Uri uri = createPendingImage(resolver, name, mimeType, width, height);
+        try {
+            try (OutputStream output = resolver.openOutputStream(uri)) {
+                if (output == null) {
+                    throw new IOException("MediaStore openOutputStream returned null");
+                }
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                }
             }
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                output.write(buffer, 0, read);
+            publishPendingImage(resolver, uri);
+            return uri;
+        } catch (IOException | RuntimeException failure) {
+            try {
+                resolver.delete(uri, null, null);
+            } catch (RuntimeException cleanup) {
+                failure.addSuppressed(cleanup);
             }
-        } catch (IOException exception) {
-            getContentResolver().delete(uri, null, null);
-            throw exception;
+            throw new IOException("MediaStore: " + failure.getMessage(), failure);
         }
-        publishPendingImage(uri);
-        return uri;
     }
 
     private Uri copyCroppedFileToMediaStore(File source, String prefix) throws IOException {
@@ -786,7 +830,7 @@ public class PreviewActivity extends LocalizedActivity {
                 decoder.recycle();
             }
         }
-        publishPendingImage(uri);
+        publishPendingImage(getContentResolver(), uri);
         return uri;
     }
 
@@ -830,18 +874,17 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri createPendingImage(String prefix, String mimeType) throws IOException {
-        return createPendingImage(prefix, mimeType, 0, 0);
+        return createPendingImage(getContentResolver(), imageName(prefix, mimeType), mimeType, 0, 0);
     }
 
-    private Uri createPendingImage(
-            String prefix,
-            String mimeType,
-            int width,
-            int height) throws IOException {
-        ContentResolver resolver = getContentResolver();
+    private static String imageName(String prefix, String mimeType) {
         String extension = "image/jpeg".equals(mimeType) ? ".jpg" : ".png";
-        String name = prefix + "_" + new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
+        return prefix + "_" + new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
                 .format(new Date()) + extension;
+    }
+
+    private static Uri createPendingImage(ContentResolver resolver, String name, String mimeType,
+            int width, int height) throws IOException {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
         values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
@@ -860,11 +903,12 @@ public class PreviewActivity extends LocalizedActivity {
         return uri;
     }
 
-    private void publishPendingImage(Uri uri) {
-        ContentResolver resolver = getContentResolver();
+    private static void publishPendingImage(ContentResolver resolver, Uri uri) throws IOException {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.IS_PENDING, 0);
-        resolver.update(uri, values, null, null);
+        if (resolver.update(uri, values, null, null) != 1) {
+            throw new IOException("Cannot publish image");
+        }
     }
 
     private int saveOriginalSources() throws IOException {

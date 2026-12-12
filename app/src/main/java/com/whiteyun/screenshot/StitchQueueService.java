@@ -166,9 +166,6 @@ public final class StitchQueueService extends LocalizedService {
             ArrayList<String> sourceFiles = filePaths(job.frameFiles);
             StitchDebugStore.write(this, job.mode, null, result.plan, draft, sourceFiles);
             int reviewSeams = countReviewSeams(result.plan);
-            if (CaptureService.MODE_AUTO.equals(job.mode) && reviewSeams == 0) {
-                StitchQueueStore.removeAutoFrames(job);
-            }
             // ponytail: keep raw frames only for a low-confidence result so a later matcher can
             // retry it; clean automatic jobs still release their spool immediately.
             job.state = reviewSeams == 0
@@ -179,8 +176,27 @@ public final class StitchQueueService extends LocalizedService {
             job.message = reviewSeams == 0
                     ? getString(R.string.c31_stitch_done)
                     : getString(R.string.c51_stitch_done_review, reviewSeams);
+            boolean autoSave = reviewSeams == 0 && AppPreferences.isAutoSaveEnabled(this);
+            if (autoSave) {
+                job.message = getString(R.string.preview_draft_saved, draft.getName());
+            }
             StitchQueueStore.save(job);
-            publishJob(job, job.message, 100, false, true, false, job.resultPath);
+            if (autoSave) {
+                try {
+                    PreviewActivity.saveCompletedDraft(this, draft, result.width, result.height);
+                    job.message = getString(R.string.auto_save_done);
+                } catch (IOException | RuntimeException error) {
+                    job.message = getString(R.string.preview_save_failed, error.getMessage());
+                }
+            }
+            if (reviewSeams == 0 && CaptureService.MODE_AUTO.equals(job.mode)) {
+                StitchQueueStore.removeAutoFrames(job);
+            }
+            if (autoSave) {
+                saveAndPublish(job, false, true, false);
+            } else {
+                publishJob(job, job.message, 100, false, true, false, job.resultPath);
+            }
             showCompletionNotification(job, draft, sourceFiles);
         } catch (StitchCanceledException canceled) {
             job.state = StitchQueueStore.STATE_CANCELED;

@@ -43,6 +43,14 @@ final class AppPreferences {
         return preferences(context).getBoolean(KEY_SAVE_ORIGINALS, false);
     }
 
+    static boolean isAutoSaveEnabled(Context context) {
+        return preferences(context).getBoolean("auto_save_long_shot", false);
+    }
+
+    static void setAutoSaveEnabled(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean("auto_save_long_shot", enabled).apply();
+    }
+
     static boolean isStitchNotificationsEnabled(Context context) {
         return preferences(context).getBoolean(KEY_STITCH_NOTIFICATIONS, true);
     }

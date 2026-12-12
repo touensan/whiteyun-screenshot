@@ -468,4 +468,7 @@
     <string name="quick_tile_add">加入快速設定</string>
     <string name="quick_tile_ready">「擷取截圖」快速設定已加入或已經存在。</string>
     <string name="quick_tile_not_added">無法加入快速設定（結果代碼：%1$d）。你仍可在快速設定的編輯頁面手動加入。</string>
+    <string name="auto_save_title">長截圖自動儲存</string>
+    <string name="auto_save_body">拼接成功後自動儲存到相簿。需要檢查接縫時只保留草稿。</string>
+    <string name="auto_save_done">長圖已儲存到相簿</string>
 </resources>
