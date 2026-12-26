@@ -471,4 +471,9 @@
     <string name="auto_save_title">Salvar capturas longas automaticamente</string>
     <string name="auto_save_body">Salvar na galeria após a união. Se houver emendas para revisar, manter apenas o rascunho.</string>
     <string name="auto_save_done">Captura salva na galeria</string>
+    <string name="save_folder_title">Pasta de salvamento</string>
+    <string name="save_folder_body">Por padrão, as capturas ficam junto com as do Android e recebem o mesmo tipo de nome. Você pode escolher outra pasta dentro de Pictures ou DCIM.</string>
+    <string name="save_folder_choose">Escolher pasta</string>
+    <string name="save_folder_reset">Usar pasta padrão</string>
+    <string name="save_folder_invalid">Não é possível usar esta pasta. Escolha outra dentro de Pictures ou DCIM.</string>
 </resources>

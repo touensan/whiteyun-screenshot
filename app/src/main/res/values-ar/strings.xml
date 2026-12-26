@@ -471,4 +471,9 @@
     <string name="auto_save_title">حفظ لقطات الشاشة الطويلة تلقائيًا</string>
     <string name="auto_save_body">الحفظ في المعرض بعد الدمج. عند الحاجة إلى مراجعة الوصلات تُحفظ مسودة فقط.</string>
     <string name="auto_save_done">تم الحفظ في المعرض</string>
+    <string name="save_folder_title">مجلد الحفظ</string>
+    <string name="save_folder_body">افتراضيًا تُحفظ لقطات الشاشة بجانب لقطات Android وبنفس صيغة الأسماء. يمكنك اختيار مجلد آخر داخل Pictures أو DCIM.</string>
+    <string name="save_folder_choose">اختيار مجلد</string>
+    <string name="save_folder_reset">استخدام المجلد الافتراضي</string>
+    <string name="save_folder_invalid">لا يمكن استخدام هذا المجلد. اختر مجلدًا آخر داخل Pictures أو DCIM.</string>
 </resources>

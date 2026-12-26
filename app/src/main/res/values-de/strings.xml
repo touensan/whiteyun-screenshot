@@ -471,4 +471,9 @@
     <string name="auto_save_title">Lange Screenshots automatisch speichern</string>
     <string name="auto_save_body">Nach dem Zusammenfügen in der Galerie speichern. Bei unsicheren Übergängen bleibt nur ein Entwurf.</string>
     <string name="auto_save_done">In der Galerie gespeichert</string>
+    <string name="save_folder_title">Speicherordner</string>
+    <string name="save_folder_body">Standardmäßig liegen Screenshots neben denen von Android und sind gleich benannt. Sie können einen anderen Ordner in Pictures oder DCIM wählen.</string>
+    <string name="save_folder_choose">Ordner wählen</string>
+    <string name="save_folder_reset">Standardordner verwenden</string>
+    <string name="save_folder_invalid">Dieser Ordner ist nicht geeignet. Wählen Sie einen anderen in Pictures oder DCIM.</string>
 </resources>

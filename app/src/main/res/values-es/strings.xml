@@ -471,4 +471,9 @@
     <string name="auto_save_title">Guardado automático de capturas largas</string>
     <string name="auto_save_body">Guardar en la galería al unir. Si hay uniones por revisar, solo se conserva el borrador.</string>
     <string name="auto_save_done">Captura guardada en la galería</string>
+    <string name="save_folder_title">Carpeta de guardado</string>
+    <string name="save_folder_body">De forma predeterminada, las capturas se guardan junto a las de Android y se llaman igual. Puede elegir otra carpeta dentro de Pictures o DCIM.</string>
+    <string name="save_folder_choose">Elegir carpeta</string>
+    <string name="save_folder_reset">Usar carpeta predeterminada</string>
+    <string name="save_folder_invalid">No se puede usar esta carpeta. Elija otra dentro de Pictures o DCIM.</string>
 </resources>

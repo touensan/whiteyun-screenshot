@@ -471,4 +471,9 @@
     <string name="auto_save_title">Tự động lưu ảnh chụp dài</string>
     <string name="auto_save_body">Lưu vào thư viện sau khi ghép. Nếu cần kiểm tra mối ghép, chỉ giữ bản nháp.</string>
     <string name="auto_save_done">Đã lưu vào thư viện</string>
+    <string name="save_folder_title">Thư mục lưu</string>
+    <string name="save_folder_body">Theo mặc định, ảnh chụp màn hình được lưu cùng chỗ với ảnh của Android và đặt tên giống như vậy. Bạn có thể chọn thư mục khác trong Pictures hoặc DCIM.</string>
+    <string name="save_folder_choose">Chọn thư mục</string>
+    <string name="save_folder_reset">Dùng thư mục mặc định</string>
+    <string name="save_folder_invalid">Không thể dùng thư mục này. Hãy chọn thư mục khác trong Pictures hoặc DCIM.</string>
 </resources>

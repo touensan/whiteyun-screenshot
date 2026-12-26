@@ -471,4 +471,9 @@
     <string name="auto_save_title">长截屏自动保存</string>
     <string name="auto_save_body">拼接成功后自动保存到相册。需要检查接缝时仅保留草稿。</string>
     <string name="auto_save_done">长图已保存到相册</string>
+    <string name="save_folder_title">保存文件夹</string>
+    <string name="save_folder_body">默认情况下，截图与系统截图保存在同一文件夹，命名方式也相同。你可以选择 Pictures 或 DCIM 中的其他文件夹。</string>
+    <string name="save_folder_choose">选择文件夹</string>
+    <string name="save_folder_reset">使用默认文件夹</string>
+    <string name="save_folder_invalid">无法使用此文件夹。请选择 Pictures 或 DCIM 中的其他文件夹。</string>
 </resources>

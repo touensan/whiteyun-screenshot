@@ -471,4 +471,9 @@
     <string name="auto_save_title">Автосохранение длинных снимков</string>
     <string name="auto_save_body">Сохранять в галерею после склейки. Если нужно проверить стыки, останется только черновик.</string>
     <string name="auto_save_done">Снимок сохранён в галерее</string>
+    <string name="save_folder_title">Папка для сохранения</string>
+    <string name="save_folder_body">По умолчанию скриншоты сохраняются рядом со скриншотами Android и называются так же. Можно выбрать другую папку внутри Pictures или DCIM.</string>
+    <string name="save_folder_choose">Выбрать папку</string>
+    <string name="save_folder_reset">Использовать папку по умолчанию</string>
+    <string name="save_folder_invalid">Эту папку нельзя использовать. Выберите другую внутри Pictures или DCIM.</string>
 </resources>

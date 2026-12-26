@@ -471,4 +471,9 @@
     <string name="auto_save_title">長いスクリーンショットの自動保存</string>
     <string name="auto_save_body">結合後にギャラリーに保存します。つなぎ目の確認が必要な場合は下書きのみ残します。</string>
     <string name="auto_save_done">ギャラリーに保存しました</string>
+    <string name="save_folder_title">保存先フォルダ</string>
+    <string name="save_folder_body">初期設定では、スクリーンショットは Android 標準のものと同じフォルダに、同じ形式の名前で保存されます。Pictures または DCIM 内の別のフォルダも選べます。</string>
+    <string name="save_folder_choose">フォルダを選択</string>
+    <string name="save_folder_reset">初期設定のフォルダを使用</string>
+    <string name="save_folder_invalid">このフォルダは使用できません。Pictures または DCIM 内の別のフォルダを選んでください。</string>
 </resources>

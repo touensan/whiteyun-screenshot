@@ -10,7 +10,6 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
@@ -147,23 +146,13 @@ public class HistoryActivity extends LocalizedActivity {
                 MediaStore.Images.Media.HEIGHT,
                 MediaStore.Images.Media.SIZE
         };
-        String selection = MediaStore.Images.Media.RELATIVE_PATH + " LIKE ? AND ("
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? OR "
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? OR "
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ?)";
-        String[] selectionArgs = {
-                Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot%",
-                "WhiteYunScreenshot_%",
-                "WhiteYunLongShot_%",
-                "WhiteYunWebPage_%"
-        };
-        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-        // ponytail: derive history from app-created MediaStore rows; if users move files, add a JSON index later.
+        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
+        // ponytail: derive history from app-created MediaStore rows, wherever they were saved.
         try (Cursor cursor = getContentResolver().query(
                 collection,
                 projection,
-                selection,
-                selectionArgs,
+                ScreenshotStore.HISTORY_SELECTION,
+                ScreenshotStore.HISTORY_SELECTION_ARGS,
                 MediaStore.Images.Media.DATE_ADDED + " DESC")) {
             if (cursor == null) {
                 return items;
@@ -227,7 +216,7 @@ public class HistoryActivity extends LocalizedActivity {
         TextView meta = new TextView(this);
         meta.setText(getString(
                 R.string.c13_history_meta,
-                kindLabel(item.name),
+                getString(ScreenshotStore.kindLabel(ScreenshotStore.kind(this, item.uri, item.name))),
                 formatDate(item.dateAddedSeconds),
                 item.width,
                 item.height,
@@ -276,7 +265,7 @@ public class HistoryActivity extends LocalizedActivity {
         try {
             Intent intent = new Intent(this, PreviewActivity.class);
             intent.putExtra(PreviewActivity.EXTRA_IMAGE_URI, item.uri.toString());
-            intent.putExtra(PreviewActivity.EXTRA_RESULT_KIND, resultKind(item.name));
+            intent.putExtra(PreviewActivity.EXTRA_RESULT_KIND, ScreenshotStore.kind(this, item.uri, item.name));
             startActivity(intent);
         } catch (Exception exception) {
             status.setText(getString(R.string.c13_history_action_failed, exception.getMessage()));
@@ -326,26 +315,6 @@ public class HistoryActivity extends LocalizedActivity {
         } catch (SecurityException exception) {
             status.setText(getString(R.string.c13_history_delete_failed, exception.getMessage()));
         }
-    }
-
-    private String kindLabel(String name) {
-        if (name.startsWith("WhiteYunScreenshot_")) {
-            return getString(R.string.c13_kind_single);
-        }
-        if (name.startsWith("WhiteYunWebPage_")) {
-            return getString(R.string.c13_kind_webpage);
-        }
-        return getString(R.string.c13_kind_longshot);
-    }
-
-    private String resultKind(String name) {
-        if (name.startsWith("WhiteYunScreenshot_")) {
-            return PreviewActivity.RESULT_KIND_SINGLE;
-        }
-        if (name.startsWith("WhiteYunWebPage_")) {
-            return PreviewActivity.RESULT_KIND_WEBPAGE;
-        }
-        return PreviewActivity.RESULT_KIND_MANUAL;
     }
 
     private String formatDate(long addedSeconds) {

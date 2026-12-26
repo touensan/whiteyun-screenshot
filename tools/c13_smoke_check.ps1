@@ -8,10 +8,8 @@ $manifest = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/Android
 $strings = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/res/values/strings.xml")
 
 foreach ($needle in @(
-    "MediaStore.Images.Media.RELATIVE_PATH",
-    "WhiteYunScreenshot_%",
-    "WhiteYunLongShot_%",
-    "WhiteYunWebPage_%",
+    "ScreenshotStore.HISTORY_SELECTION",
+    "ScreenshotStore.kind(",
     "loadThumbnail",
     "Intent.ACTION_VIEW",
     "Intent.ACTION_SEND",

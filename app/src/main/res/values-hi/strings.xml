@@ -471,4 +471,9 @@
     <string name="auto_save_title">लंबे स्क्रीनशॉट अपने आप सेव करें</string>
     <string name="auto_save_body">जोड़ने के बाद गैलरी में सेव करें। अगर जोड़ की जाँच ज़रूरी है तो केवल ड्राफ़्ट रखें।</string>
     <string name="auto_save_done">गैलरी में सेव हो गया</string>
+    <string name="save_folder_title">सेव फ़ोल्डर</string>
+    <string name="save_folder_body">डिफ़ॉल्ट रूप से स्क्रीनशॉट Android के अपने स्क्रीनशॉट के साथ और वैसे ही नामों से सेव होते हैं। आप Pictures या DCIM के अंदर कोई दूसरा फ़ोल्डर चुन सकते हैं।</string>
+    <string name="save_folder_choose">फ़ोल्डर चुनें</string>
+    <string name="save_folder_reset">डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें</string>
+    <string name="save_folder_invalid">इस फ़ोल्डर का इस्तेमाल नहीं किया जा सकता। Pictures या DCIM के अंदर कोई दूसरा फ़ोल्डर चुनें।</string>
 </resources>

@@ -15,7 +15,7 @@ import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -35,9 +35,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -641,25 +639,28 @@ public class PreviewActivity extends LocalizedActivity {
                     return savedUri;
                 }
             }
+            String name = ScreenshotStore.baseName(imageFile);
             savedUri = hasCrop()
-                    ? copyCroppedFileToMediaStore(imageFile, resultPrefix())
-                    : copyFileToMediaStore(imageFile, resultPrefix(), mimeTypeForFile(imageFile));
+                    ? copyCroppedFileToMediaStore(imageFile, name)
+                    : copyFileToMediaStore(imageFile, name, mimeTypeForFile(imageFile));
+            ScreenshotStore.rememberKind(this, savedUri, resultKind);
         } else if (imageUri != null && hasCrop()) {
-            savedUri = copyCroppedUriToMediaStore(imageUri, resultPrefix());
+            savedUri = copyCroppedUriToMediaStore(imageUri, ScreenshotStore.baseName(null));
+            ScreenshotStore.rememberKind(this, savedUri, resultKind);
         } else {
             savedUri = imageUri;
         }
         return savedUri;
     }
 
-    private Uri copyFileToMediaStore(File source, String prefix, String mimeType) throws IOException {
+    private Uri copyFileToMediaStore(File source, String baseName, String mimeType) throws IOException {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(source.getAbsolutePath(), bounds);
         try (FileInputStream input = new FileInputStream(source)) {
             return copyStreamToMediaStore(
                     input,
-                    prefix,
+                    baseName,
                     mimeType,
                     Math.max(0, bounds.outWidth),
                     Math.max(0, bounds.outHeight));
@@ -667,10 +668,10 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri copyToMediaStore(File source) throws IOException {
-        return copyFileToMediaStore(source, resultPrefix(), mimeTypeForFile(source));
+        return copyFileToMediaStore(source, ScreenshotStore.baseName(source), mimeTypeForFile(source));
     }
 
-    private Uri copyUriToMediaStore(Uri source, String prefix) throws IOException {
+    private Uri copyUriToMediaStore(Uri source, String baseName) throws IOException {
         String mimeType = getContentResolver().getType(source);
         if (mimeType == null || !mimeType.startsWith("image/")) {
             mimeType = "image/png";
@@ -679,25 +680,38 @@ public class PreviewActivity extends LocalizedActivity {
             if (input == null) {
                 throw new IOException("openInputStream returned null");
             }
-            return copyStreamToMediaStore(input, prefix, mimeType);
+            return copyStreamToMediaStore(input, baseName, mimeType);
         }
     }
 
-    private Uri copyStreamToMediaStore(InputStream input, String prefix, String mimeType) throws IOException {
-        return copyStreamToMediaStore(input, prefix, mimeType, 0, 0);
-    }
-
-    private static String autoSaveName(File draft) {
-        return draft.getName().replace("WhiteYunDraft_", "WhiteYunLongShot_");
+    private Uri copyStreamToMediaStore(InputStream input, String baseName, String mimeType) throws IOException {
+        return copyStreamToMediaStore(input, baseName, mimeType, 0, 0);
     }
 
     private static synchronized Uri findAutoSaved(ContentResolver resolver, File draft) {
-        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
+        // The name has no milliseconds and a cropped copy shares it, so the size of the file must match as well.
+        // Android adds " (1)" to a name that is already taken. The last name is the one of version 1.8.1.
+        String name = MediaStore.Images.Media.DISPLAY_NAME;
         try (Cursor rows = resolver.query(collection, new String[]{MediaStore.Images.Media._ID},
-                MediaStore.Images.Media.DISPLAY_NAME + "=? AND " + MediaStore.Images.Media.RELATIVE_PATH
-                        + "=? AND " + MediaStore.Images.Media.IS_PENDING + "=0",
-                new String[]{autoSaveName(draft), Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot/"}, null)) {
-            return rows != null && rows.moveToFirst() ? ContentUris.withAppendedId(collection, rows.getLong(0)) : null;
+                MediaStore.Images.Media.IS_PENDING + "=0 AND (" + name + "=? OR " + name + " LIKE ? OR " + name + "=?)",
+                new String[]{
+                        ScreenshotStore.baseName(draft) + ".png",
+                        ScreenshotStore.baseName(draft) + " (%).png",
+                        draft.getName().replace("WhiteYunDraft_", "WhiteYunLongShot_")
+                }, null)) {
+            while (rows != null && rows.moveToNext()) {
+                Uri uri = ContentUris.withAppendedId(collection, rows.getLong(0));
+                // Ask the file: MediaStore can still list a picture that a file manager has deleted.
+                try (ParcelFileDescriptor file = resolver.openFileDescriptor(uri, "r")) {
+                    if (file != null && file.getStatSize() == draft.length()) {
+                        return uri;
+                    }
+                } catch (IOException | RuntimeException ignored) {
+                    // Not readable, so it does not count as saved.
+                }
+            }
+            return null;
         }
     }
 
@@ -708,22 +722,24 @@ public class PreviewActivity extends LocalizedActivity {
             return existing;
         }
         try (FileInputStream input = new FileInputStream(draft)) {
-            return writeImage(resolver, input, autoSaveName(draft), "image/png", width, height);
+            return writeImage(
+                    context, input, imageName(ScreenshotStore.baseName(draft), "image/png"), "image/png", width, height);
         }
     }
 
     private Uri copyStreamToMediaStore(
             InputStream input,
-            String prefix,
+            String baseName,
             String mimeType,
             int width,
             int height) throws IOException {
-        return writeImage(getContentResolver(), input, imageName(prefix, mimeType), mimeType, width, height);
+        return writeImage(this, input, imageName(baseName, mimeType), mimeType, width, height);
     }
 
-    private static Uri writeImage(ContentResolver resolver, InputStream input, String name,
+    private static Uri writeImage(Context context, InputStream input, String name,
             String mimeType, int width, int height) throws IOException {
-        Uri uri = createPendingImage(resolver, name, mimeType, width, height);
+        ContentResolver resolver = context.getContentResolver();
+        Uri uri = createPendingImage(context, name, mimeType, width, height);
         try {
             try (OutputStream output = resolver.openOutputStream(uri)) {
                 if (output == null) {
@@ -747,21 +763,21 @@ public class PreviewActivity extends LocalizedActivity {
         }
     }
 
-    private Uri copyCroppedFileToMediaStore(File source, String prefix) throws IOException {
+    private Uri copyCroppedFileToMediaStore(File source, String baseName) throws IOException {
         File cropped = File.createTempFile("cropped-", ".png", getCacheDir());
         try {
             writeCroppedFileToFile(source, cropped);
-            return copyFileToMediaStore(cropped, prefix, "image/png");
+            return copyFileToMediaStore(cropped, baseName, "image/png");
         } finally {
             cropped.delete();
         }
     }
 
-    private Uri copyCroppedUriToMediaStore(Uri source, String prefix) throws IOException {
+    private Uri copyCroppedUriToMediaStore(Uri source, String baseName) throws IOException {
         // ponytail: imported URIs still decode the whole crop; spool to a temp file and use the
         // streaming cropper if unlimited imported-image cropping becomes a product requirement.
         try (InputStream input = openUriInputStream(source)) {
-            return copyCroppedStreamToMediaStore(input, prefix);
+            return copyCroppedStreamToMediaStore(input, baseName);
         }
     }
 
@@ -802,8 +818,8 @@ public class PreviewActivity extends LocalizedActivity {
         return openUriInputStream(imageUri);
     }
 
-    private Uri copyCroppedStreamToMediaStore(InputStream input, String prefix) throws IOException {
-        Uri uri = createPendingImage(prefix, "image/png");
+    private Uri copyCroppedStreamToMediaStore(InputStream input, String baseName) throws IOException {
+        Uri uri = createPendingImage(baseName, "image/png");
         BitmapRegionDecoder decoder = null;
         Bitmap cropped = null;
         try (OutputStream output = getContentResolver().openOutputStream(uri)) {
@@ -873,29 +889,29 @@ public class PreviewActivity extends LocalizedActivity {
         }
     }
 
-    private Uri createPendingImage(String prefix, String mimeType) throws IOException {
-        return createPendingImage(getContentResolver(), imageName(prefix, mimeType), mimeType, 0, 0);
+    private Uri createPendingImage(String baseName, String mimeType) throws IOException {
+        return createPendingImage(this, imageName(baseName, mimeType), mimeType, 0, 0);
     }
 
-    private static String imageName(String prefix, String mimeType) {
-        String extension = "image/jpeg".equals(mimeType) ? ".jpg" : ".png";
-        return prefix + "_" + new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
-                .format(new Date()) + extension;
+    private static String imageName(String baseName, String mimeType) {
+        return baseName + ("image/jpeg".equals(mimeType) ? ".jpg" : ".png");
     }
 
-    private static Uri createPendingImage(ContentResolver resolver, String name, String mimeType,
+    private static Uri createPendingImage(Context context, String name, String mimeType,
             int width, int height) throws IOException {
+        String folder = ScreenshotStore.folder(context);
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
         values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
-        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot");
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, ScreenshotStore.path(folder));
         values.put(MediaStore.Images.Media.IS_PENDING, 1);
         if (width > 0 && height > 0) {
             values.put(MediaStore.MediaColumns.WIDTH, width);
             values.put(MediaStore.MediaColumns.HEIGHT, height);
         }
 
-        Uri uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+        Uri uri = context.getContentResolver().insert(
+                MediaStore.Images.Media.getContentUri(ScreenshotStore.volume(folder)), values);
         if (uri == null) {
             throw new IOException("MediaStore insert returned null");
         }
@@ -913,20 +929,19 @@ public class PreviewActivity extends LocalizedActivity {
 
     private int saveOriginalSources() throws IOException {
         int saved = 0;
+        String name = ScreenshotStore.baseName(imageFile) + "_original_";
         if (sourceFilePaths != null) {
             for (String path : sourceFilePaths) {
                 File file = new File(path);
                 if (file.isFile()) {
-                    copyFileToMediaStore(file, "WhiteYunOriginal", "image/png");
-                    saved++;
+                    copyFileToMediaStore(file, name + ++saved, "image/png");
                 }
             }
         }
         if (sourceUris != null) {
             for (String value : sourceUris) {
                 if (value != null && !value.isEmpty()) {
-                    copyUriToMediaStore(Uri.parse(value), "WhiteYunOriginal");
-                    saved++;
+                    copyUriToMediaStore(Uri.parse(value), name + ++saved);
                 }
             }
         }
@@ -956,16 +971,6 @@ public class PreviewActivity extends LocalizedActivity {
         int top = Math.min(cropTopPx, Math.max(0, height - 1));
         int bottomTrim = Math.min(cropBottomPx, Math.max(0, height - top - 1));
         return new Rect(0, top, width, height - bottomTrim);
-    }
-
-    private String resultPrefix() {
-        if (RESULT_KIND_SINGLE.equals(resultKind)) {
-            return "WhiteYunScreenshot";
-        }
-        if (RESULT_KIND_WEBPAGE.equals(resultKind)) {
-            return "WhiteYunWebPage";
-        }
-        return "WhiteYunLongShot";
     }
 
     private BitmapFactory.Options decodeImageBounds() throws IOException {

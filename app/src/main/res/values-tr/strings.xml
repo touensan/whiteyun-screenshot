@@ -471,4 +471,9 @@
     <string name="auto_save_title">Uzun ekran görüntülerini otomatik kaydet</string>
     <string name="auto_save_body">Birleştirmeden sonra galeriye kaydet. Ek yerleri kontrol gerektiriyorsa yalnızca taslak tutulur.</string>
     <string name="auto_save_done">Galeriye kaydedildi</string>
+    <string name="save_folder_title">Kayıt klasörü</string>
+    <string name="save_folder_body">Varsayılan olarak ekran görüntüleri Android\'in kendi görüntülerinin yanına ve aynı ad biçimiyle kaydedilir. Pictures veya DCIM içinde başka bir klasör seçebilirsiniz.</string>
+    <string name="save_folder_choose">Klasör seç</string>
+    <string name="save_folder_reset">Varsayılan klasörü kullan</string>
+    <string name="save_folder_invalid">Bu klasör kullanılamaz. Pictures veya DCIM içinde başka bir klasör seçin.</string>
 </resources>

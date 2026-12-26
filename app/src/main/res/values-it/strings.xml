@@ -471,4 +471,9 @@
     <string name="auto_save_title">Salvataggio automatico delle schermate lunghe</string>
     <string name="auto_save_body">Salva nella galleria dopo la composizione. Se ci sono giunzioni da verificare, conserva solo la bozza.</string>
     <string name="auto_save_done">Schermata salvata nella galleria</string>
+    <string name="save_folder_title">Cartella di salvataggio</string>
+    <string name="save_folder_body">Per impostazione predefinita, gli screenshot vengono salvati accanto a quelli di Android e con lo stesso tipo di nome. Puoi scegliere un\'altra cartella in Pictures o DCIM.</string>
+    <string name="save_folder_choose">Scegli cartella</string>
+    <string name="save_folder_reset">Usa cartella predefinita</string>
+    <string name="save_folder_invalid">Impossibile usare questa cartella. Scegline un\'altra in Pictures o DCIM.</string>
 </resources>
