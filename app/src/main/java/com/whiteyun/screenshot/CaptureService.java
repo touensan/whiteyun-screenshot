@@ -114,6 +114,7 @@ public class CaptureService extends LocalizedService {
     private static final long AUTO_STORAGE_RESERVE_BYTES = 128L * 1024L * 1024L;
     private static final int AUTO_TERMINAL_STATUS_MS = 6000;
     private static final int CAPTURE_OVERLAY_HIDE_MS = 120;
+    private static final int MAX_FRAME_RETRIES = 10;
     private static final int MANUAL_CAPTURE_OVERLAY_HIDE_MS = 500;
     private static final int MANUAL_SCROLL_SETTLE_MS = 450;
     private static final int MIN_MANUAL_SCROLL_DELTA = 96;
@@ -159,6 +160,7 @@ public class CaptureService extends LocalizedService {
     private long lastManualFingerprint;
     private volatile int activeFrameRequestToken;
     private volatile int activeManualCaptureGeneration;
+    private volatile int stopLineScreenY = -1;
     private int autoScrollFailures;
     private boolean autoRunning;
     private boolean autoFinishing;
@@ -756,6 +758,35 @@ public class CaptureService extends LocalizedService {
         return edges >= 40 && ramps * 3 > edges * 2;
     }
 
+    // On a busy device a frame can still contain the overlay long after its window was removed, and its
+    // timestamp does not tell. The red line spans the full width, so look for the line itself. The rows
+    // next to it must look different, otherwise it is red content of the captured app.
+    static boolean showsStopLine(
+            ByteBuffer pixels, int width, int height, int stride, int pixelStride, int y, int gap) {
+        if (width < 64 || pixelStride < 3 || stride < width * pixelStride || y - gap < 0 || y + gap >= height
+                || (long) (y + gap) * stride + (long) width * pixelStride > pixels.limit()) {
+            return false;
+        }
+        return countStopLinePixels(pixels, width, stride, pixelStride, y) >= 30
+                && countStopLinePixels(pixels, width, stride, pixelStride, y - gap) <= 16
+                && countStopLinePixels(pixels, width, stride, pixelStride, y + gap) <= 16;
+    }
+
+    private static int countStopLinePixels(ByteBuffer pixels, int width, int stride, int pixelStride, int y) {
+        int matches = 0;
+        for (int sample = 0; sample < 32; sample++) {
+            int i = y * stride + (sample * 2 + 1) * width / 64 * pixelStride;
+            int red = pixels.get(i) & 255;
+            int green = pixels.get(i + 1) & 255;
+            int blue = pixels.get(i + 2) & 255;
+            // Android 12 and later draw the window at 80 % opacity, so more than a quarter shines through.
+            if (red >= 175 && green >= 35 && green <= 120 && blue >= 28 && blue <= 112) {
+                matches++;
+            }
+        }
+        return matches;
+    }
+
     private void captureFrameNow(int request, int token, Image candidate, int attempt) {
         int requestManualGeneration = activeManualCaptureGeneration;
         Image image = candidate;
@@ -773,10 +804,14 @@ public class CaptureService extends LocalizedService {
                     }
                     image = fresh;
                 }
-                if (request != FRAME_SINGLE_SAVE && attempt < 5 && image != null) {
+                if (request != FRAME_SINGLE_SAVE && attempt < MAX_FRAME_RETRIES && image != null) {
                     Image.Plane plane = image.getPlanes()[0];
-                    if (fresh == null || hasSoftDetail(plane.getBuffer(), image.getWidth(), image.getHeight(),
-                            plane.getRowStride(), plane.getPixelStride())) {
+                    boolean retry = showsStopLine(plane.getBuffer(), image.getWidth(), image.getHeight(),
+                            plane.getRowStride(), plane.getPixelStride(), stopLineScreenY, dp(5))
+                            || (attempt < 5 && (fresh == null
+                                    || hasSoftDetail(plane.getBuffer(), image.getWidth(), image.getHeight(),
+                                            plane.getRowStride(), plane.getPixelStride())));
+                    if (retry) {
                         Image fallback = image;
                         Handler handler = captureHandler;
                         if (handler != null && handler.postDelayed(
@@ -2129,6 +2164,11 @@ public class CaptureService extends LocalizedService {
     private void removeRangeOverlay() {
         removeAutoStopTouchOverlay();
         if (rangeOverlayView != null) {
+            if (MODE_AUTO.equals(captureMode) && rangeOverlayView.getHeight() > 0) {
+                int[] location = new int[2];
+                rangeOverlayView.getLocationOnScreen(location);
+                stopLineScreenY = location[1] + autoStopLineY(rangeOverlayView.getHeight());
+            }
             rangeOverlayView.setVisibility(View.GONE);
             windowManager.removeViewImmediate(rangeOverlayView);
             rangeOverlayView = null;
