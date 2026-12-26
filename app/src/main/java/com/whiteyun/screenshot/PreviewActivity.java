@@ -110,7 +110,7 @@ public class PreviewActivity extends LocalizedActivity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xfff8fafc);
-        root.setPadding(dp(8), statusBarHeight() + dp(8), dp(8), dp(10));
+        root.setPadding(dp(8), dp(8), dp(8), dp(10));
 
         chromeTop = new LinearLayout(this);
         chromeTop.setOrientation(LinearLayout.HORIZONTAL);
@@ -1531,11 +1531,6 @@ public class PreviewActivity extends LocalizedActivity {
                 }
             }
         }
-    }
-
-    private int statusBarHeight() {
-        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
-        return id == 0 ? 0 : getResources().getDimensionPixelSize(id);
     }
 
     private int dp(int value) {

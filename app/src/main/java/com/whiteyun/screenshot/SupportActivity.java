@@ -1,7 +1,6 @@
 package com.whiteyun.screenshot;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.ActionBar;
 import android.app.Activity;
 import android.content.Intent;
@@ -80,7 +79,6 @@ public class SupportActivity extends LocalizedActivity {
                 getString(R.string.c14_support_update_not_configured)));
 
         setContentView(scroll);
-        applyActionBarOffset(scroll);
     }
 
     @Override
@@ -248,30 +246,6 @@ public class SupportActivity extends LocalizedActivity {
                 height);
         params.topMargin = dp(topMargin);
         return params;
-    }
-
-    @SuppressLint("ObsoleteSdkInt")
-    private void applyActionBarOffset(View root) {
-        View contentFrame = findViewById(android.R.id.content);
-        if (contentFrame == null) {
-            return;
-        }
-        int actionBarContainerId = getResources().getIdentifier(
-                "action_bar_container", "id", "android");
-        View actionBarContainer = actionBarContainerId == 0 ? null : findViewById(actionBarContainerId);
-        if (actionBarContainer == null) {
-            return;
-        }
-        root.post(() -> {
-            int[] contentLocation = new int[2];
-            int[] actionBarLocation = new int[2];
-            contentFrame.getLocationOnScreen(contentLocation);
-            actionBarContainer.getLocationOnScreen(actionBarLocation);
-            int overlap = Math.max(
-                    0,
-                    actionBarLocation[1] + actionBarContainer.getHeight() - contentLocation[1]);
-            root.setPadding(root.getPaddingLeft(), overlap, root.getPaddingRight(), root.getPaddingBottom());
-        });
     }
 
     private int dp(int value) {
