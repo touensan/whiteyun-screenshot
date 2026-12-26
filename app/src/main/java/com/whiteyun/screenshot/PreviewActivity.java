@@ -116,7 +116,7 @@ public class PreviewActivity extends LocalizedActivity {
         chromeTop.setOrientation(LinearLayout.HORIZONTAL);
         chromeTop.setGravity(Gravity.CENTER_VERTICAL);
         chromeTop.setPadding(0, 0, 0, dp(6));
-        chromeTop.setBackgroundColor(0xf2f8fafc);
+        chromeTop.setBackgroundColor(0xfff8fafc);
 
         Button back = actionButton(R.string.preview_back);
         back.setOnClickListener(view -> finish());
@@ -201,7 +201,7 @@ public class PreviewActivity extends LocalizedActivity {
         chromeBottom = new LinearLayout(this);
         chromeBottom.setOrientation(LinearLayout.VERTICAL);
         chromeBottom.setPadding(0, dp(8), 0, 0);
-        chromeBottom.setBackgroundColor(0xf2f8fafc);
+        chromeBottom.setBackgroundColor(0xfff8fafc);
 
         if (hasOriginalSources()) {
             saveOriginals = new CheckBox(this);
@@ -347,10 +347,9 @@ public class PreviewActivity extends LocalizedActivity {
         if (previewScroll == null || chromeTop == null || chromeBottom == null) {
             return;
         }
-        int top = topChromeVisible ? chromeTop.getHeight() : 0;
-        int bottom = bottomChromeVisible ? chromeBottom.getHeight() : 0;
-        previewScroll.setPadding(0, top, 0, bottom);
-        previewScroll.setClipToPadding(true);
+        // Keep this space while the controls are hidden, too: the picture runs through it, and nothing jumps.
+        previewScroll.setPadding(0, chromeTop.getHeight(), 0, chromeBottom.getHeight());
+        previewScroll.setClipToPadding(false);
     }
 
     private void updateEdgeChrome(ScrollView scrollView) {
@@ -1386,7 +1385,7 @@ public class PreviewActivity extends LocalizedActivity {
 
         private Rect visibleDisplayRect(Canvas canvas) {
             if (previewScroll != null && previewScroll.getHeight() > 0) {
-                int top = previewScroll.getScrollY();
+                int top = previewScroll.getScrollY() - previewScroll.getPaddingTop();
                 return new Rect(0, top, getWidth(), top + previewScroll.getHeight());
             }
             Rect visible = new Rect();
