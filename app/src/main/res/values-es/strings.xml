@@ -182,9 +182,10 @@
     <string name="preview_new">Nuevo</string>
     <string name="preview_save_draft">Guardar borrador</string>
     <string name="preview_save_originals">Guarde también la captura de pantalla original</string>
-    <string name="preview_saved">Guardado:%1$s</string>
-    <string name="preview_saved_with_originals">Guardado:%1$s; captura de pantalla original%2$d</string>
+    <string name="preview_saved">Guardado: %1$s</string>
+    <string name="preview_saved_with_originals">Guardado: %1$s; captura de pantalla original%2$d</string>
     <string name="preview_save_failed">Error al guardar:%1$s</string>
+    <string name="preview_saved_button">Guardado</string>
     <string name="preview_draft_saved">Borrador guardado:%1$s</string>
     <string name="preview_draft_failed">No se pudo guardar el borrador:%1$s</string>
     <string name="c16_crop_title">Parte superior/inferior recortada</string>

@@ -182,9 +182,10 @@
     <string name="preview_new">Baru</string>
     <string name="preview_save_draft">Simpan Draf</string>
     <string name="preview_save_originals">Simpan Tangkapan Layar Asli Sekaligus</string>
-    <string name="preview_saved">Tersimpan:%1$s</string>
-    <string name="preview_saved_with_originals">Tersimpan:%1$s; Tangkapan layar asli%2$dlembar</string>
+    <string name="preview_saved">Tersimpan: %1$s</string>
+    <string name="preview_saved_with_originals">Tersimpan: %1$s; Tangkapan layar asli%2$dlembar</string>
     <string name="preview_save_failed">Gagal Menyimpan:%1$s</string>
+    <string name="preview_saved_button">Tersimpan</string>
     <string name="preview_draft_saved">Draf telah disimpan:%1$s</string>
     <string name="preview_draft_failed">Gagal menyimpan draf:%1$s</string>
     <string name="c16_crop_title">Pangkas Bagian Atas/Bawah</string>

@@ -185,6 +185,7 @@
     <string name="preview_saved">Saved: %1$s</string>
     <string name="preview_saved_with_originals">Saved: %1$s; %2$d original screenshots</string>
     <string name="preview_save_failed">Save failed: %1$s</string>
+    <string name="preview_saved_button">Saved</string>
     <string name="preview_draft_saved">Draft saved: %1$s</string>
     <string name="preview_draft_failed">Could not save draft: %1$s</string>
     <string name="c16_crop_title">Crop top/bottom</string>

@@ -182,9 +182,10 @@
     <string name="preview_new">สร้างใหม่</string>
     <string name="preview_save_draft">บันทึกร่าง</string>
     <string name="preview_save_originals">บันทึกภาพหน้าจอต้นฉบับด้วย</string>
-    <string name="preview_saved">บันทึกแล้ว:%1$s</string>
-    <string name="preview_saved_with_originals">บันทึกแล้ว:%1$s; ภาพหน้าจอต้นฉบับ%2$dภาพ</string>
+    <string name="preview_saved">บันทึกแล้ว: %1$s</string>
+    <string name="preview_saved_with_originals">บันทึกแล้ว: %1$s; ภาพหน้าจอต้นฉบับ%2$dภาพ</string>
     <string name="preview_save_failed">บันทึกล้มเหลว:%1$s</string>
+    <string name="preview_saved_button">บันทึกแล้ว</string>
     <string name="preview_draft_saved">ร่างถูกบันทึกแล้ว:%1$s</string>
     <string name="preview_draft_failed">บันทึกร่างล้มเหลว:%1$s</string>
     <string name="c16_crop_title">ครอบตัดด้านบน/ด้านล่าง</string>

@@ -185,6 +185,7 @@
     <string name="preview_saved">保存済み：%1$s</string>
     <string name="preview_saved_with_originals">保存済み：%1$s；元のスクリーンショット%2$d枚</string>
     <string name="preview_save_failed">保存失敗：%1$s</string>
+    <string name="preview_saved_button">保存済み</string>
     <string name="preview_draft_saved">下書き保存済み：%1$s</string>
     <string name="preview_draft_failed">下書き保存に失敗：%1$s</string>
     <string name="c16_crop_title">上下をトリミング</string>

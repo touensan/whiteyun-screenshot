@@ -182,9 +182,10 @@
     <string name="preview_new">Créer</string>
     <string name="preview_save_draft">Enregistrer le brouillon</string>
     <string name="preview_save_originals">Enregistrer également la capture d\'écran originale</string>
-    <string name="preview_saved">Enregistré :%1$s</string>
-    <string name="preview_saved_with_originals">Enregistré :%1$s; capture d\'écran originale%2$d</string>
+    <string name="preview_saved">Enregistré : %1$s</string>
+    <string name="preview_saved_with_originals">Enregistré : %1$s; capture d\'écran originale%2$d</string>
     <string name="preview_save_failed">Échec de l\'enregistrement :%1$s</string>
+    <string name="preview_saved_button">Enregistré</string>
     <string name="preview_draft_saved">Brouillon enregistré :%1$s</string>
     <string name="preview_draft_failed">Échec de l\'enregistrement du brouillon :%1$s</string>
     <string name="c16_crop_title">Recadrer en haut/en bas</string>

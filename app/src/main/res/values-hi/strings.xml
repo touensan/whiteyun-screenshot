@@ -182,9 +182,10 @@
     <string name="preview_new">नया बनाएँ</string>
     <string name="preview_save_draft">ड्राफ्ट सेव करें</string>
     <string name="preview_save_originals">मूल स्क्रीनशॉट भी सहेजें</string>
-    <string name="preview_saved">सहेजा गया:%1$s</string>
-    <string name="preview_saved_with_originals">सहेजा गया:%1$s; मूल स्क्रीनशॉट%2$d</string>
+    <string name="preview_saved">सहेजा गया: %1$s</string>
+    <string name="preview_saved_with_originals">सहेजा गया: %1$s; मूल स्क्रीनशॉट%2$d</string>
     <string name="preview_save_failed">सहेजने में असफल:%1$s</string>
+    <string name="preview_saved_button">सहेजा गया</string>
     <string name="preview_draft_saved">ड्राफ्ट सहेजा गया:%1$s</string>
     <string name="preview_draft_failed">ड्राफ्ट सहेजने में असफल:%1$s</string>
     <string name="c16_crop_title">ऊपर/नीचे कटाई</string>

@@ -182,9 +182,10 @@
     <string name="preview_new">Neu erstellen</string>
     <string name="preview_save_draft">Entwurf speichern</string>
     <string name="preview_save_originals">Original-Screenshot gleichzeitig speichern</string>
-    <string name="preview_saved">Gespeichert:%1$s</string>
-    <string name="preview_saved_with_originals">Gespeichert:%1$s; Original-Screenshot%2$dStück</string>
+    <string name="preview_saved">Gespeichert: %1$s</string>
+    <string name="preview_saved_with_originals">Gespeichert: %1$s; %2$d Original-Screenshots</string>
     <string name="preview_save_failed">Speichern fehlgeschlagen:%1$s</string>
+    <string name="preview_saved_button">Gespeichert</string>
     <string name="preview_draft_saved">Entwurf gespeichert:%1$s</string>
     <string name="preview_draft_failed">Entwurf speichern fehlgeschlagen:%1$s</string>
     <string name="c16_crop_title">Oben/Unten zuschneiden</string>

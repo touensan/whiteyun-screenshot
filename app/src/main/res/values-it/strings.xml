@@ -182,9 +182,10 @@
     <string name="preview_new">Nuovo</string>
     <string name="preview_save_draft">Salva bozza</string>
     <string name="preview_save_originals">Salva anche lo screenshot originale</string>
-    <string name="preview_saved">Salvato:%1$s</string>
-    <string name="preview_saved_with_originals">Salvato:%1$s; screenshot originale%2$d</string>
+    <string name="preview_saved">Salvato: %1$s</string>
+    <string name="preview_saved_with_originals">Salvato: %1$s; screenshot originale%2$d</string>
     <string name="preview_save_failed">Salvataggio fallito:%1$s</string>
+    <string name="preview_saved_button">Salvato</string>
     <string name="preview_draft_saved">Bozza salvata:%1$s</string>
     <string name="preview_draft_failed">Salvataggio bozza fallito:%1$s</string>
     <string name="c16_crop_title">Ritaglia in alto/in basso</string>
