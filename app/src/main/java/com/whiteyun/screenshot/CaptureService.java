@@ -804,6 +804,15 @@ public class CaptureService extends LocalizedService {
                     }
                     image = fresh;
                 }
+                if (image == null && attempt < MAX_FRAME_RETRIES) {
+                    // No frame yet does not mean that the page has ended: wait for the next one.
+                    Handler handler = captureHandler;
+                    if (handler != null && handler.postDelayed(
+                            () -> captureFrameNow(request, token, null, attempt + 1), 180)) {
+                        deferred = true;
+                        return;
+                    }
+                }
                 if (request != FRAME_SINGLE_SAVE && attempt < MAX_FRAME_RETRIES && image != null) {
                     Image.Plane plane = image.getPlanes()[0];
                     boolean retry = showsStopLine(plane.getBuffer(), image.getWidth(), image.getHeight(),
