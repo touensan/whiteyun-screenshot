@@ -206,8 +206,8 @@
     <string name="c5_status_failed">Falha ao unir várias imagens:%1$s</string>
     <string name="c5_status_memory_limit">A imagem é muito grande, reduza o número de imagens ou comprima a captura de tela primeiro</string>
     <string name="c5_image_row">%1$d.%2$s</string>
-    <string name="c5_move_up">Mover para cima</string>
-    <string name="c5_move_down">Mover para baixo</string>
+    <string name="c5_move_up">Subir</string>
+    <string name="c5_move_down">Descer</string>
     <string name="c5_seam_idle">Costura a ser analisada</string>
     <string name="c5_seam_label">A%1$d-%2$d: cortar%3$dpx na parte superior da%2$da, pontuação%4$d</string>
     <string name="c5_previous_seam">Local anterior</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Salvar no álbum</string>
     <string name="auto_save_title">Salvar capturas longas automaticamente</string>
     <string name="auto_save_body">Salvar na galeria após a união. Se houver emendas para revisar, manter apenas o rascunho.</string>
     <string name="auto_save_done">Captura salva na galeria</string>

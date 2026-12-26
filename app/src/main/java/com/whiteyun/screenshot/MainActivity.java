@@ -952,6 +952,7 @@ public class MainActivity extends LocalizedActivity {
         Button delete = smallButton(R.string.c13_history_delete);
         delete.setOnClickListener(view -> confirmDeleteHistory(item));
         actionRow.addView(delete, actionButtonParams());
+        ButtonLabels.shareWidth(actionRow);
         detail.addView(actionRow, matchWrapParams(8));
 
         row.addView(detail, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1061,7 +1062,7 @@ public class MainActivity extends LocalizedActivity {
                 getString(R.string.c52_stitch_notifications_body),
                 stitchNotifications));
         Switch autoSave = new Switch(this);
-        autoSave.setText(R.string.preview_save);
+        autoSave.setText(R.string.auto_save_switch);
         autoSave.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         autoSave.setTextColor(0xff111827);
         autoSave.setChecked(AppPreferences.isAutoSaveEnabled(this));
@@ -1237,8 +1238,8 @@ public class MainActivity extends LocalizedActivity {
 
     private Button actionButton(int labelRes) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(labelRes);
+        ButtonLabels.singleLine(button);
         return button;
     }
 
@@ -1408,9 +1409,9 @@ public class MainActivity extends LocalizedActivity {
 
     private Button smallButton(int labelRes) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(labelRes);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        ButtonLabels.singleLine(button);
         return button;
     }
 

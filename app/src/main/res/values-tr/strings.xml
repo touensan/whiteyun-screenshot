@@ -159,7 +159,7 @@
     <string name="c52_stitch_queue_retry">Yeniden yükle</string>
     <string name="c52_stitch_queue_open">Sonuçları görüntüle</string>
     <string name="c52_stitch_queue_entry">Birleştirme görev sırası</string>
-    <string name="c52_stitch_queue_view">Görev sırasını görüntüle</string>
+    <string name="c52_stitch_queue_view">Kuyruk</string>
     <string name="c52_stitch_queue_entry_summary">Arkaya otomatik geçer, tamamlandıktan sonra burada görüntüleyebilir veya tekrar deneyebilirsiniz</string>
     <string name="c52_stitch_queue_preparing">Az önce yakalanan ekran düzenleniyor, kısa süre içinde görev sırasına eklenecek…</string>
     <string name="c52_stitch_notifications_title">Arka planda birleştirme tamamlandığında bildirim</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Albüme kaydet</string>
     <string name="auto_save_title">Uzun ekran görüntülerini otomatik kaydet</string>
     <string name="auto_save_body">Birleştirmeden sonra galeriye kaydet. Ek yerleri kontrol gerektiriyorsa yalnızca taslak tutulur.</string>
     <string name="auto_save_done">Galeriye kaydedildi</string>

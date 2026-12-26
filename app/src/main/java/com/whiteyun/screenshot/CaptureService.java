@@ -2032,7 +2032,6 @@ public class CaptureService extends LocalizedService {
         info.setTextColor(0xffffffff);
         info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         info.setGravity(Gravity.CENTER);
-        info.setMaxWidth(dp(196));
         info.setMaxLines(2);
         info.setPadding(dp(4), 0, dp(4), 0);
         panel.addView(info, new LinearLayout.LayoutParams(
@@ -2053,6 +2052,8 @@ public class CaptureService extends LocalizedService {
             Button done = overlayButton(R.string.overlay_done, 0xff11998e);
             done.setOnClickListener(view -> finishCaptureFlow());
             actions.addView(done, compactButtonParams());
+            // Two buttons, their margins and the panel padding.
+            panel.setMinimumWidth(Math.max(dp(196), 2 * overlayButtonWidth(done) + dp(36)));
         }
 
         Button cancel = overlayButton(R.string.overlay_cancel, 0xffe53935);
@@ -2064,6 +2065,7 @@ public class CaptureService extends LocalizedService {
         Button button = new Button(this);
         button.setAllCaps(false);
         button.setText(labelRes);
+        button.setMaxLines(1);
         button.setTextColor(0xffffffff);
         button.setMinWidth(0);
         button.setMinHeight(0);
@@ -2071,10 +2073,16 @@ public class CaptureService extends LocalizedService {
         button.setMinimumHeight(0);
         button.setPadding(dp(8), 0, dp(8), 0);
         button.setBackgroundTintList(ColorStateList.valueOf(color));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(72), dp(48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(overlayButtonWidth(button), dp(48));
         params.topMargin = dp(12);
         button.setLayoutParams(params);
         return button;
+    }
+
+    /** All overlay buttons are as wide as the longest label needs, in any language and font size. */
+    private int overlayButtonWidth(Button button) {
+        return ButtonLabels.widthFor(button, dp(72), dp(12),
+                R.string.overlay_start, R.string.overlay_capture, R.string.overlay_done, R.string.overlay_cancel);
     }
 
     private LinearLayout.LayoutParams compactButtonParams() {

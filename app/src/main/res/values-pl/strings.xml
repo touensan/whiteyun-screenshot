@@ -159,7 +159,7 @@
     <string name="c52_stitch_queue_retry">Przeładowanie</string>
     <string name="c52_stitch_queue_open">Sprawdź wyniki</string>
     <string name="c52_stitch_queue_entry">Zszyj kolejkę zadań</string>
-    <string name="c52_stitch_queue_view">Zobacz kolejkę zadań</string>
+    <string name="c52_stitch_queue_view">Kolejka</string>
     <string name="c52_stitch_queue_entry_summary">Automatycznie wprowadza backend; po zakończeniu możesz zobaczyć lub spróbować ponownie tutaj</string>
     <string name="c52_stitch_queue_preparing">Organizuję nagrania, które właśnie nagrałem, od razu dołączam do kolejki zadań...</string>
     <string name="c52_stitch_notifications_title">Powiadomienie o zakończeniu splicingu backendowego</string>
@@ -175,7 +175,7 @@
     <string name="preview_back">Powrót</string>
     <string name="preview_edit">Montaż</string>
     <string name="preview_hide_tools">Schowaj</string>
-    <string name="preview_save">Zapisz na swój album</string>
+    <string name="preview_save">Zapisz</string>
     <string name="preview_discard">Porzuć</string>
     <string name="preview_browse">Przeglądaj</string>
     <string name="preview_share">Udostępnij</string>
@@ -206,8 +206,8 @@
     <string name="c5_status_failed">Nie udało się połączyć obrazów:%1$s</string>
     <string name="c5_status_memory_limit">Obraz jest za duży, zmniejsz liczbę lub najpierw skompresuj zrzuty ekranu</string>
     <string name="c5_image_row">%1$d.%2$s</string>
-    <string name="c5_move_up">Idź w górę</string>
-    <string name="c5_move_down">Przesuń się w dół</string>
+    <string name="c5_move_up">W górę</string>
+    <string name="c5_move_down">W dół</string>
     <string name="c5_seam_idle">Trzeba przeanalizować szwy</string>
     <string name="c5_seam_label">Zdjęcia%1$d-%2$d: Wytnij górne%3$dpx na%2$dstronie, wyciąć%4$d</string>
     <string name="c5_previous_seam">Poprzednie miejsce</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Zapisz na swój album</string>
     <string name="auto_save_title">Automatyczny zapis długich zrzutów</string>
     <string name="auto_save_body">Zapisz w galerii po połączeniu. Jeśli łączenia wymagają sprawdzenia, zachowaj tylko szkic.</string>
     <string name="auto_save_done">Zapisano w galerii</string>

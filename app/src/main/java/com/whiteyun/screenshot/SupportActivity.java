@@ -143,8 +143,8 @@ public class SupportActivity extends LocalizedActivity {
 
     private Button actionButton(int labelRes) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(labelRes);
+        ButtonLabels.singleLine(button);
         return button;
     }
 

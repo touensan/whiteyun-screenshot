@@ -206,8 +206,8 @@
     <string name="c5_status_failed">Gagal menggabungkan gambar:%1$s</string>
     <string name="c5_status_memory_limit">Gambar terlalu besar, silakan kurangi jumlah atau kompres terlebih dahulu tangkapan layar</string>
     <string name="c5_image_row">%1$d.%2$s</string>
-    <string name="c5_move_up">Pindah ke atas</string>
-    <string name="c5_move_down">Pindah ke bawah</string>
+    <string name="c5_move_up">Naik</string>
+    <string name="c5_move_down">Turun</string>
     <string name="c5_seam_idle">Jahitan menunggu analisis</string>
     <string name="c5_seam_label">Gambar ke%1$d-%2$d: Potong bagian atas gambar ke%2$dsebanyak%3$dpx, nilai%4$d</string>
     <string name="c5_previous_seam">Posisi sebelumnya</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Simpan ke galeri</string>
     <string name="auto_save_title">Simpan otomatis tangkapan layar panjang</string>
     <string name="auto_save_body">Simpan ke galeri setelah digabungkan. Jika sambungan perlu diperiksa, hanya draf yang disimpan.</string>
     <string name="auto_save_done">Tersimpan di galeri</string>

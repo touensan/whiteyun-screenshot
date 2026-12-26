@@ -206,8 +206,8 @@
     <string name="c5_status_failed">Ghép ảnh nhiều ảnh thất bại:%1$s</string>
     <string name="c5_status_memory_limit">Ảnh quá lớn, vui lòng giảm số lượng hoặc nén ảnh chụp trước</string>
     <string name="c5_image_row">%1$d.%2$s</string>
-    <string name="c5_move_up">Di chuyển lên</string>
-    <string name="c5_move_down">Di chuyển xuống</string>
+    <string name="c5_move_up">Lên</string>
+    <string name="c5_move_down">Xuống</string>
     <string name="c5_seam_idle">Đường nối chờ phân tích</string>
     <string name="c5_seam_label">Tấm%1$d-%2$d: cắt bỏ%3$dpx phía trên của tấm%2$d, đánh giá%4$d</string>
     <string name="c5_previous_seam">Vị trí trước</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Lưu vào album</string>
     <string name="auto_save_title">Tự động lưu ảnh chụp dài</string>
     <string name="auto_save_body">Lưu vào thư viện sau khi ghép. Nếu cần kiểm tra mối ghép, chỉ giữ bản nháp.</string>
     <string name="auto_save_done">Đã lưu vào thư viện</string>

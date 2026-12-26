@@ -282,8 +282,8 @@ public final class StitchQueueActivity extends LocalizedActivity {
 
     private Button actionButton(int text) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(text);
+        ButtonLabels.singleLine(button);
         return button;
     }
 
