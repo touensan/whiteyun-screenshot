@@ -48,7 +48,7 @@ foreach ($needle in @(
     "scoreAlignedContent",
     "maxSearchOverlap",
     "fullOverlap",
-    "maxOverlap(previous, next) - MIN_NEW_CONTENT_AFTER_OVERLAP",
+    "maxOverlap(previous, next) - prepared.minNewContent",
     "buildPlan(prepared, true, true, null).overlaps",
     "analyze(List<Bitmap> frames, boolean autoMode)",
     "analyze(List<Bitmap> frames, boolean autoMode, int[] scrollDeltas)",
