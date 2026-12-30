@@ -113,3 +113,12 @@ Permissions are requested for the features that need them. Their current status 
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+Feedback · [wsygxb@qq.com](mailto:wsygxb@qq.com)
+
+<details>
+<summary>WeChat</summary>
+
+<img src="docs/contact/wechat-feedback.jpg" width="240" alt="WeChat QR code">
+
+</details>
