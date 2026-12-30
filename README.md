@@ -1,7 +1,5 @@
 # 白云截屏
 
-**[夸克网盘离线下载](https://pan.quark.cn/s/4a3e28db5dc5)**　下载 APK 后在 Android 设备上手动安装。 文件夹内附版本和 SHA-256 校验值。
-
 简体中文 | [English](README.en.md)
 
 白云截屏（WhiteYun Screenshot）是一款 Android 长截图工具（Android long screenshot app），面向微信聊天记录、网页长图、自动滚屏、手动长截屏和多图拼接等场景。
@@ -88,6 +86,8 @@
 所有界面翻译均随应用打包，运行时无需联网。应用桌面名称也会跟随系统或当前应用语言切换；启动图标使用 Android 自适应图标的橙色背景与原始白云截屏标识，由 Pixel、OnePlus 等桌面自动裁成圆形或圆角方形，不会出现形状套形状。欢迎母语使用者提交校对与措辞改进。
 
 ## 从源码构建
+
+[从 GitHub Releases 下载 APK](https://github.com/touensan/whiteyun-screenshot/releases/latest)。如果在中国大陆访问 GitHub 时下载缓慢或连接不稳定，可改用[夸克网盘备用下载](https://pan.quark.cn/s/4a3e28db5dc5)。
 
 项目是一个普通的 Android 工程，包名为 `com.whiteyun.screenshot`，使用 Java 和原生 Android View，最低支持 Android 10（API 29）。
 
