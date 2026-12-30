@@ -1,5 +1,7 @@
 # 白云截屏
 
+**[夸克网盘离线下载](https://pan.quark.cn/s/4a3e28db5dc5)**　下载 APK 后在 Android 设备上手动安装。 文件夹内附版本和 SHA-256 校验值。
+
 简体中文 | [English](README.en.md)
 
 白云截屏（WhiteYun Screenshot）是一款 Android 长截图工具（Android long screenshot app），面向微信聊天记录、网页长图、自动滚屏、手动长截屏和多图拼接等场景。
