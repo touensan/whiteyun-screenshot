@@ -471,4 +471,9 @@
     <string name="auto_save_title">Lange schermafbeeldingen automatisch opslaan</string>
     <string name="auto_save_body">Na samenvoegen opslaan in de galerij. Bij te controleren naden blijft alleen het concept bewaard.</string>
     <string name="auto_save_done">Opgeslagen in de galerij</string>
+    <string name="save_folder_title">Opslagmap</string>
+    <string name="save_folder_body">Standaard staan screenshots naast die van Android en hebben ze dezelfde soort naam. Je kunt een andere map in Pictures of DCIM kiezen.</string>
+    <string name="save_folder_choose">Map kiezen</string>
+    <string name="save_folder_reset">Standaardmap gebruiken</string>
+    <string name="save_folder_invalid">Deze map kan niet worden gebruikt. Kies een andere map in Pictures of DCIM.</string>
 </resources>

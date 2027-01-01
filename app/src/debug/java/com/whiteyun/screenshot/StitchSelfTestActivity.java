@@ -115,6 +115,22 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
         }
     }
 
+    private static void checkScreenshotStore() {
+        check("Screenshot_20260102-030405".equals(
+                        ScreenshotStore.baseName(new File("WhiteYunDraft_20260102_030405_678.png"))),
+                "saved name must use the capture time in Android's format");
+        check(ScreenshotStore.baseName(null).matches("Screenshot_\\d{8}-\\d{6}"), "saved name without a source file");
+        check("primary:DCIM/Trip".equals(ScreenshotStore.folderFromTreeId("primary:DCIM/Trip")),
+                "folder in internal storage");
+        check("12AB-34CD:Pictures/Trip".equals(ScreenshotStore.folderFromTreeId("12AB-34CD:PICTURES/Trip"))
+                        && "12AB-34CD:Pictures".equals(ScreenshotStore.folderFromTreeId("12AB-34CD:pictures")),
+                "folder on an SD card must use the spelling of MediaStore");
+        check("12ab-34cd".equals(ScreenshotStore.volume("12AB-34CD:Pictures")), "volume name of an SD card");
+        for (String refused : new String[]{"primary:Documents/Trip", "primary:", "primary:PicturesOld", "home:Trip", "primary:Pictures/.hidden"}) {
+            check(ScreenshotStore.folderFromTreeId(refused) == null, "folder must be refused: " + refused);
+        }
+    }
+
     private static void checkDocumentSamples() {
         int stride = 100 * 4;
         java.nio.ByteBuffer pixels = java.nio.ByteBuffer.allocate(stride * 96);
@@ -141,6 +157,7 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
             runCaptureColorSpaceCheck();
             runDynamicDuplicateCheck();
             checkDocumentSamples();
+            checkScreenshotStore();
             Rect topPreview = PreviewActivity.previewSourceWindow(
                     1440, 31681, 0, 0, 1440, 0, 2952);
             check(topPreview.top == 0 && topPreview.bottom == 2952,

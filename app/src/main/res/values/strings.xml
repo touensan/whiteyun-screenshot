@@ -471,4 +471,9 @@
     <string name="auto_save_title">Auto-save long screenshots</string>
     <string name="auto_save_body">Save to the gallery after stitching. Keep only a draft if seams need review.</string>
     <string name="auto_save_done">Long screenshot saved to gallery</string>
+    <string name="save_folder_title">Save folder</string>
+    <string name="save_folder_body">By default, screenshots are saved next to Android\'s own and named like them. You can choose another folder inside Pictures or DCIM.</string>
+    <string name="save_folder_choose">Choose folder</string>
+    <string name="save_folder_reset">Use default folder</string>
+    <string name="save_folder_invalid">This folder cannot be used. Choose another one inside Pictures or DCIM.</string>
 </resources>

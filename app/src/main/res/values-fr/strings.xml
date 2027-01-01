@@ -471,4 +471,9 @@
     <string name="auto_save_title">Enregistrement automatique des captures longues</string>
     <string name="auto_save_body">Enregistrer dans la galerie après assemblage. Si une jonction est à vérifier, seul le brouillon est conservé.</string>
     <string name="auto_save_done">Capture enregistrée dans la galerie</string>
+    <string name="save_folder_title">Dossier d\'enregistrement</string>
+    <string name="save_folder_body">Par défaut, les captures sont enregistrées avec celles d\'Android et nommées de la même façon. Vous pouvez choisir un autre dossier dans Pictures ou DCIM.</string>
+    <string name="save_folder_choose">Choisir un dossier</string>
+    <string name="save_folder_reset">Utiliser le dossier par défaut</string>
+    <string name="save_folder_invalid">Ce dossier ne peut pas être utilisé. Choisissez-en un autre dans Pictures ou DCIM.</string>
 </resources>

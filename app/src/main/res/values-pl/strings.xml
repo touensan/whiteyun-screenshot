@@ -471,4 +471,9 @@
     <string name="auto_save_title">Automatyczny zapis długich zrzutów</string>
     <string name="auto_save_body">Zapisz w galerii po połączeniu. Jeśli łączenia wymagają sprawdzenia, zachowaj tylko szkic.</string>
     <string name="auto_save_done">Zapisano w galerii</string>
+    <string name="save_folder_title">Folder zapisu</string>
+    <string name="save_folder_body">Domyślnie zrzuty są zapisywane obok zrzutów Androida i tak samo nazywane. Możesz wybrać inny folder w Pictures lub DCIM.</string>
+    <string name="save_folder_choose">Wybierz folder</string>
+    <string name="save_folder_reset">Użyj domyślnego folderu</string>
+    <string name="save_folder_invalid">Nie można użyć tego folderu. Wybierz inny w Pictures lub DCIM.</string>
 </resources>

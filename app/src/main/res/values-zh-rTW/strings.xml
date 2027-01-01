@@ -471,4 +471,9 @@
     <string name="auto_save_title">長截圖自動儲存</string>
     <string name="auto_save_body">拼接成功後自動儲存到相簿。需要檢查接縫時只保留草稿。</string>
     <string name="auto_save_done">長圖已儲存到相簿</string>
+    <string name="save_folder_title">儲存資料夾</string>
+    <string name="save_folder_body">預設情況下，截圖與系統截圖儲存在同一個資料夾，命名方式也相同。你可以選擇 Pictures 或 DCIM 中的其他資料夾。</string>
+    <string name="save_folder_choose">選擇資料夾</string>
+    <string name="save_folder_reset">使用預設資料夾</string>
+    <string name="save_folder_invalid">無法使用此資料夾。請選擇 Pictures 或 DCIM 中的其他資料夾。</string>
 </resources>

@@ -471,4 +471,9 @@
     <string name="auto_save_title">Simpan otomatis tangkapan layar panjang</string>
     <string name="auto_save_body">Simpan ke galeri setelah digabungkan. Jika sambungan perlu diperiksa, hanya draf yang disimpan.</string>
     <string name="auto_save_done">Tersimpan di galeri</string>
+    <string name="save_folder_title">Folder penyimpanan</string>
+    <string name="save_folder_body">Secara default, tangkapan layar disimpan bersama tangkapan layar bawaan Android dengan format nama yang sama. Anda dapat memilih folder lain di dalam Pictures atau DCIM.</string>
+    <string name="save_folder_choose">Pilih folder</string>
+    <string name="save_folder_reset">Gunakan folder default</string>
+    <string name="save_folder_invalid">Folder ini tidak dapat digunakan. Pilih folder lain di dalam Pictures atau DCIM.</string>
 </resources>

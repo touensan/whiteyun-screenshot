@@ -471,4 +471,9 @@
     <string name="auto_save_title">บันทึกภาพหน้าจอยาวอัตโนมัติ</string>
     <string name="auto_save_body">บันทึกลงแกลเลอรีหลังต่อภาพ หากต้องตรวจรอยต่อจะเก็บเฉพาะฉบับร่าง</string>
     <string name="auto_save_done">บันทึกลงแกลเลอรีแล้ว</string>
+    <string name="save_folder_title">โฟลเดอร์บันทึก</string>
+    <string name="save_folder_body">โดยค่าเริ่มต้น ภาพหน้าจอจะบันทึกไว้ที่เดียวกับของ Android และใช้ชื่อรูปแบบเดียวกัน คุณเลือกโฟลเดอร์อื่นภายใน Pictures หรือ DCIM ได้</string>
+    <string name="save_folder_choose">เลือกโฟลเดอร์</string>
+    <string name="save_folder_reset">ใช้โฟลเดอร์เริ่มต้น</string>
+    <string name="save_folder_invalid">ใช้โฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่นภายใน Pictures หรือ DCIM</string>
 </resources>

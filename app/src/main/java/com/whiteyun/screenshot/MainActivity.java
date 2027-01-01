@@ -27,9 +27,10 @@ import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.text.BidiFormatter;
 import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.util.Size;
@@ -58,6 +59,7 @@ import java.util.Locale;
 public class MainActivity extends LocalizedActivity {
     private static final int REQUEST_MEDIA_PROJECTION = 1001;
     private static final int REQUEST_POST_NOTIFICATIONS = 1002;
+    private static final int REQUEST_SAVE_FOLDER = 1003;
     private static final int TAB_HOME = 0;
     private static final int TAB_HISTORY = 1;
     private static final int TAB_SETTINGS = 2;
@@ -69,6 +71,8 @@ public class MainActivity extends LocalizedActivity {
     private TextView draftStatus;
     private TextView historyStatus;
     private TextView settingsStatus;
+    private TextView saveFolderBody;
+    private Button resetSaveFolder;
     private TextView navHome;
     private TextView navHistory;
     private TextView navSettings;
@@ -851,23 +855,13 @@ public class MainActivity extends LocalizedActivity {
                 MediaStore.Images.Media.HEIGHT,
                 MediaStore.Images.Media.SIZE
         };
-        String selection = MediaStore.Images.Media.RELATIVE_PATH + " LIKE ? AND ("
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? OR "
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? OR "
-                + MediaStore.Images.Media.DISPLAY_NAME + " LIKE ?)";
-        String[] selectionArgs = {
-                Environment.DIRECTORY_PICTURES + "/WhiteYunScreenshot%",
-                "WhiteYunScreenshot_%",
-                "WhiteYunLongShot_%",
-                "WhiteYunWebPage_%"
-        };
-        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-        // ponytail: derive history from app-created MediaStore rows; if users move files, add a JSON index later.
+        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
+        // ponytail: derive history from app-created MediaStore rows, wherever they were saved.
         try (Cursor cursor = getContentResolver().query(
                 collection,
                 projection,
-                selection,
-                selectionArgs,
+                ScreenshotStore.HISTORY_SELECTION,
+                ScreenshotStore.HISTORY_SELECTION_ARGS,
                 MediaStore.Images.Media.DATE_ADDED + " DESC")) {
             if (cursor == null) {
                 return items;
@@ -929,7 +923,7 @@ public class MainActivity extends LocalizedActivity {
         TextView meta = new TextView(this);
         meta.setText(getString(
                 R.string.c13_history_meta,
-                kindLabel(item.name),
+                getString(ScreenshotStore.kindLabel(ScreenshotStore.kind(this, item.uri, item.name))),
                 formatDateSeconds(item.dateAddedSeconds),
                 item.width,
                 item.height,
@@ -962,7 +956,7 @@ public class MainActivity extends LocalizedActivity {
         try {
             Intent intent = new Intent(this, PreviewActivity.class);
             intent.putExtra(PreviewActivity.EXTRA_IMAGE_URI, item.uri.toString());
-            intent.putExtra(PreviewActivity.EXTRA_RESULT_KIND, resultKind(item.name));
+            intent.putExtra(PreviewActivity.EXTRA_RESULT_KIND, ScreenshotStore.kind(this, item.uri, item.name));
             startActivity(intent);
         } catch (Exception exception) {
             historyStatus.setText(getString(R.string.c13_history_action_failed, exception.getMessage()));
@@ -1014,26 +1008,6 @@ public class MainActivity extends LocalizedActivity {
         }
     }
 
-    private String kindLabel(String name) {
-        if (name.startsWith("WhiteYunScreenshot_")) {
-            return getString(R.string.c13_kind_single);
-        }
-        if (name.startsWith("WhiteYunWebPage_")) {
-            return getString(R.string.c13_kind_webpage);
-        }
-        return getString(R.string.c13_kind_longshot);
-    }
-
-    private String resultKind(String name) {
-        if (name.startsWith("WhiteYunScreenshot_")) {
-            return PreviewActivity.RESULT_KIND_SINGLE;
-        }
-        if (name.startsWith("WhiteYunWebPage_")) {
-            return PreviewActivity.RESULT_KIND_WEBPAGE;
-        }
-        return PreviewActivity.RESULT_KIND_MANUAL;
-    }
-
     private void buildSettingsTab() {
         settingsBuilt = true;
         settingsContent.removeAllViews();
@@ -1069,6 +1043,17 @@ public class MainActivity extends LocalizedActivity {
                 AppPreferences.setAutoSaveEnabled(this, checked));
         settingsContent.addView(settingsPanel(
                 getString(R.string.auto_save_title), getString(R.string.auto_save_body), autoSave));
+        saveFolderBody = bodyText("");
+        Button chooseSaveFolder = actionButton(R.string.save_folder_choose);
+        chooseSaveFolder.setOnClickListener(view -> chooseSaveFolder());
+        resetSaveFolder = actionButton(R.string.save_folder_reset);
+        resetSaveFolder.setOnClickListener(view -> {
+            ScreenshotStore.resetFolder(this);
+            updateSaveFolder();
+        });
+        updateSaveFolder();
+        settingsContent.addView(settingsPanel(
+                getString(R.string.save_folder_title), saveFolderBody, chooseSaveFolder, resetSaveFolder));
         Switch captureStatusBar = new Switch(this);
         captureStatusBar.setText(R.string.c52_status_bar_toggle);
         captureStatusBar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -1129,6 +1114,26 @@ public class MainActivity extends LocalizedActivity {
         settingsContent.addView(settingsPanel(
                 getString(R.string.c14_support_update_title),
                 getString(R.string.c14_support_update_not_configured)));
+    }
+
+    private void chooseSaveFolder() {
+        try {
+            startActivityForResult(
+                    new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                            .putExtra(DocumentsContract.EXTRA_INITIAL_URI, ScreenshotStore.pickerStart(this)),
+                    REQUEST_SAVE_FOLDER);
+        } catch (RuntimeException exception) {
+            settingsStatus.setText(getString(R.string.c14_support_action_failed, exception.getMessage()));
+        }
+    }
+
+    private void updateSaveFolder() {
+        if (saveFolderBody == null) {
+            return;
+        }
+        String folder = BidiFormatter.getInstance().unicodeWrap(ScreenshotStore.displayName(this));
+        saveFolderBody.setText(folder + "\n" + getString(R.string.save_folder_body));
+        resetSaveFolder.setVisibility(ScreenshotStore.isDefaultFolder(this) ? View.GONE : View.VISIBLE);
     }
 
     private void showLanguagePicker() {
@@ -1480,6 +1485,12 @@ public class MainActivity extends LocalizedActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SAVE_FOLDER && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            if (!ScreenshotStore.setFolder(this, data.getData())) {
+                Toast.makeText(this, R.string.save_folder_invalid, Toast.LENGTH_LONG).show();
+            }
+            updateSaveFolder();
+        }
         if (requestCode != REQUEST_MEDIA_PROJECTION) {
             return;
         }
