@@ -182,9 +182,10 @@
     <string name="preview_new">새로 만들기</string>
     <string name="preview_save_draft">임시 저장</string>
     <string name="preview_save_originals">원본 스크린샷 동시에 저장</string>
-    <string name="preview_saved">저장됨:%1$s</string>
-    <string name="preview_saved_with_originals">저장됨:%1$s; 원본 스크린샷%2$d장</string>
+    <string name="preview_saved">저장됨: %1$s</string>
+    <string name="preview_saved_with_originals">저장됨: %1$s; 원본 스크린샷%2$d장</string>
     <string name="preview_save_failed">저장 실패:%1$s</string>
+    <string name="preview_saved_button">저장됨</string>
     <string name="preview_draft_saved">임시 저장됨:%1$s</string>
     <string name="preview_draft_failed">임시 저장 실패:%1$s</string>
     <string name="c16_crop_title">상단/하단 자르기</string>

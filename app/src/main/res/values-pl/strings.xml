@@ -182,9 +182,10 @@
     <string name="preview_new">Nowy</string>
     <string name="preview_save_draft">Zapisz wersję roboczą</string>
     <string name="preview_save_originals">Jednocześnie zapisz oryginalny zrzut ekranu</string>
-    <string name="preview_saved">Zapisano:%1$s</string>
-    <string name="preview_saved_with_originals">Zapisano:%1$s; oryginalny zrzut ekranu%2$d</string>
+    <string name="preview_saved">Zapisano: %1$s</string>
+    <string name="preview_saved_with_originals">Zapisano: %1$s; oryginalny zrzut ekranu%2$d</string>
     <string name="preview_save_failed">Zapis nie powiódł się:%1$s</string>
+    <string name="preview_saved_button">Zapisano</string>
     <string name="preview_draft_saved">Wersja robocza zapisana:%1$s</string>
     <string name="preview_draft_failed">Nie udało się zapisać wersji roboczej:%1$s</string>
     <string name="c16_crop_title">Przytnij górę/dół</string>

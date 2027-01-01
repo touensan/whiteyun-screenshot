@@ -182,9 +182,10 @@
     <string name="preview_new">جديد</string>
     <string name="preview_save_draft">حفظ المسودة</string>
     <string name="preview_save_originals">حفظ لقطة الشاشة الأصلية أيضًا</string>
-    <string name="preview_saved">تم الحفظ:%1$s</string>
-    <string name="preview_saved_with_originals">تم الحفظ:%1$s؛ لقطة الشاشة الأصلية%2$d</string>
+    <string name="preview_saved">تم الحفظ: %1$s</string>
+    <string name="preview_saved_with_originals">تم الحفظ: %1$s؛ لقطة الشاشة الأصلية%2$d</string>
     <string name="preview_save_failed">فشل الحفظ:%1$s</string>
+    <string name="preview_saved_button">تم الحفظ</string>
     <string name="preview_draft_saved">تم حفظ المسودة:%1$s</string>
     <string name="preview_draft_failed">فشل حفظ المسودة:%1$s</string>
     <string name="c16_crop_title">قص أعلى/أسفل</string>

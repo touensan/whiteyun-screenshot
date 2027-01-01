@@ -8,14 +8,19 @@ import android.database.Cursor;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapRegionDecoder;
 import android.graphics.Canvas;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -73,6 +78,9 @@ public class PreviewActivity extends LocalizedActivity {
     private SeekBar cropBottomSeek;
     private CheckBox saveOriginals;
     private Uri savedUri;
+    private Button saveButton;
+    private ColorStateList buttonText;
+    private boolean originalsSaved;
     private ArrayList<String> sourceFilePaths;
     private ArrayList<String> sourceUris;
     private String resultKind;
@@ -209,8 +217,10 @@ public class PreviewActivity extends LocalizedActivity {
             saveOriginals.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             saveOriginals.setTextColor(0xff1f2937);
             saveOriginals.setChecked(AppPreferences.isSaveOriginals(this));
-            saveOriginals.setOnCheckedChangeListener(
-                    (buttonView, isChecked) -> AppPreferences.setSaveOriginals(this, isChecked));
+            saveOriginals.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                AppPreferences.setSaveOriginals(this, isChecked);
+                updateSaveButton();
+            });
             chromeBottom.addView(saveOriginals, wrapParams(0));
         }
 
@@ -226,9 +236,10 @@ public class PreviewActivity extends LocalizedActivity {
         primaryActions.setOrientation(LinearLayout.HORIZONTAL);
         primaryActions.setGravity(Gravity.CENTER);
 
-        Button save = actionButton(R.string.preview_save);
-        save.setOnClickListener(view -> saveToGallery());
-        primaryActions.addView(save, actionParams());
+        saveButton = actionButton(R.string.preview_save);
+        buttonText = saveButton.getTextColors();
+        saveButton.setOnClickListener(view -> saveToGallery());
+        primaryActions.addView(saveButton, actionParams());
 
         Button draft = actionButton(R.string.preview_save_draft);
         draft.setOnClickListener(view -> saveDraft());
@@ -512,6 +523,7 @@ public class PreviewActivity extends LocalizedActivity {
         cropTopPx = 0;
         cropBottomPx = 0;
         savedUri = null;
+        updateSaveButton();
         syncCropSeekBars();
         updateCropLabels(true);
         updateCropPreview();
@@ -525,6 +537,7 @@ public class PreviewActivity extends LocalizedActivity {
             cropBottomPx = Math.min(value, Math.max(0, imageHeight - cropTopPx - 1));
         }
         savedUri = null;
+        updateSaveButton();
         syncCropSeekBars();
         updateCropLabels(true);
         if (refreshPreview) {
@@ -564,18 +577,113 @@ public class PreviewActivity extends LocalizedActivity {
 
     private void saveToGallery() {
         try {
+            Uri before = isSaved(savedUri) ? savedUri : null;
             Uri uri = ensureSaved();
+            // Pressing the button again must not copy the original screenshots a second time.
             int originals = saveOriginals != null && saveOriginals.isChecked()
+                    && (!originalsSaved || !uri.equals(before))
                     ? saveOriginalSources()
                     : 0;
             if (originals > 0) {
-                status.setText(getString(R.string.preview_saved_with_originals, uri, originals));
+                originalsSaved = true;
+                status.setText(getString(R.string.preview_saved_with_originals, savedPlace(uri), originals));
             } else {
-                status.setText(getString(R.string.preview_saved, uri));
+                status.setText(getString(R.string.preview_saved, savedPlace(uri)));
             }
         } catch (IOException | RuntimeException exception) {
             status.setText(getString(R.string.preview_save_failed, exception.getMessage()));
         }
+        updateSaveButton();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // The picture may have been deleted in another app in the meantime.
+        updateSaveButton();
+    }
+
+    /** Shows whether the picture, as it is now, is in the gallery. */
+    private void updateSaveButton() {
+        if (saveButton == null) {
+            return;
+        }
+        if (!isSaved(savedUri)) {
+            if (savedUri != null) {
+                status.setText(R.string.preview_ready);
+            }
+            savedUri = null;
+            boolean hasFile = imageFile != null && imageFile.isFile();
+            if (!hasCrop() && hasFile && DraftStore.isDraftFile(this, imageFile)) {
+                Uri found = findAutoSaved(getContentResolver(), imageFile);
+                savedUri = isSaved(found) ? found : null;
+            } else if (!hasCrop() && !hasFile && isSaved(imageUri)) {
+                savedUri = imageUri;
+            }
+        }
+        boolean saved = savedUri != null
+                && (saveOriginals == null || !saveOriginals.isChecked() || originalsSaved);
+        saveButton.setText(saved ? R.string.preview_saved_button : R.string.preview_save);
+        saveButton.setTextColor(saved ? ColorStateList.valueOf(0xff004d40) : buttonText);
+        // A filter, because the tint of the theme could not be restored afterwards.
+        saveButton.getBackground().mutate().setColorFilter(
+                saved ? new PorterDuffColorFilter(0xff80cbc4, PorterDuff.Mode.SRC_IN) : null);
+    }
+
+    /** Asks for the file itself: MediaStore can still list a deleted picture, and one in the trash stays readable. */
+    private boolean isSaved(Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try (Cursor row = getContentResolver().query(
+                    uri, new String[]{MediaStore.MediaColumns.IS_TRASHED}, null, null, null)) {
+                if (row != null && row.moveToFirst() && row.getInt(0) == 1) {
+                    return false;
+                }
+            } catch (RuntimeException ignored) {
+                // Not a MediaStore picture, so it has no trash.
+            }
+        }
+        try (ParcelFileDescriptor file = getContentResolver().openFileDescriptor(uri, "r")) {
+            return file != null;
+        } catch (IOException | RuntimeException exception) {
+            return false;
+        }
+    }
+
+    /** Removes entries of pictures whose file is gone. They would block the name, and saving would fail. */
+    private static void forgetDeleted(ContentResolver resolver, String name) {
+        Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
+        try (Cursor rows = resolver.query(collection, new String[]{MediaStore.Images.Media._ID},
+                MediaStore.Images.Media.DISPLAY_NAME + "=?", new String[]{name}, null)) {
+            while (rows != null && rows.moveToNext()) {
+                Uri uri = ContentUris.withAppendedId(collection, rows.getLong(0));
+                try (ParcelFileDescriptor ignored = resolver.openFileDescriptor(uri, "r")) {
+                    // The file is there, so its entry stays.
+                } catch (IOException exception) {
+                    // Any other reason than "no such file" could mean that the picture still exists.
+                    if (String.valueOf(exception.getMessage()).contains("ENOENT")) {
+                        resolver.delete(uri, null, null);
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // Saving reports its own errors.
+        }
+    }
+
+    /** Folder and name instead of an internal address. */
+    private String savedPlace(Uri uri) {
+        try (Cursor row = getContentResolver().query(uri, new String[]{
+                MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+            if (row != null && row.moveToFirst() && row.getString(0) != null) {
+                return row.getString(0) + row.getString(1);
+            }
+        } catch (RuntimeException ignored) {
+            // Not a MediaStore picture.
+        }
+        return uri.toString();
     }
 
     private void saveDraft() {
@@ -628,16 +736,17 @@ public class PreviewActivity extends LocalizedActivity {
     }
 
     private Uri ensureSaved() throws IOException {
-        if (savedUri != null) {
+        if (isSaved(savedUri)) {
             return savedUri;
         }
+        savedUri = null;
         if (!hasImageSource()) {
             throw new IOException(getString(R.string.preview_missing));
         }
         if (imageFile != null && imageFile.isFile()) {
             if (!hasCrop() && DraftStore.isDraftFile(this, imageFile)) {
                 savedUri = findAutoSaved(getContentResolver(), imageFile);
-                if (savedUri != null) {
+                if (isSaved(savedUri)) {
                     return savedUri;
                 }
             }
@@ -647,6 +756,9 @@ public class PreviewActivity extends LocalizedActivity {
         } else if (imageUri != null && hasCrop()) {
             savedUri = copyCroppedUriToMediaStore(imageUri, resultPrefix());
         } else {
+            if (!isSaved(imageUri)) {
+                throw new IOException(getString(R.string.preview_missing));
+            }
             savedUri = imageUri;
         }
         return savedUri;
@@ -723,6 +835,7 @@ public class PreviewActivity extends LocalizedActivity {
 
     private static Uri writeImage(ContentResolver resolver, InputStream input, String name,
             String mimeType, int width, int height) throws IOException {
+        forgetDeleted(resolver, name);
         Uri uri = createPendingImage(resolver, name, mimeType, width, height);
         try {
             try (OutputStream output = resolver.openOutputStream(uri)) {

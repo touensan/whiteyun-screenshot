@@ -182,9 +182,10 @@
     <string name="preview_new">Novo</string>
     <string name="preview_save_draft">Salvar rascunho</string>
     <string name="preview_save_originals">Salvar também a captura de tela original</string>
-    <string name="preview_saved">Salvo:%1$s</string>
-    <string name="preview_saved_with_originals">Salvo:%1$s; captura de tela original%2$d</string>
+    <string name="preview_saved">Salvo: %1$s</string>
+    <string name="preview_saved_with_originals">Salvo: %1$s; captura de tela original%2$d</string>
     <string name="preview_save_failed">Falha ao salvar:%1$s</string>
+    <string name="preview_saved_button">Salvo</string>
     <string name="preview_draft_saved">Rascunho salvo:%1$s</string>
     <string name="preview_draft_failed">Falha ao salvar rascunho:%1$s</string>
     <string name="c16_crop_title">Cortar topo/embaixo</string>

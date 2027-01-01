@@ -182,9 +182,10 @@
     <string name="preview_new">Создать</string>
     <string name="preview_save_draft">Сохранить черновик</string>
     <string name="preview_save_originals">Одновременно сохранить оригинальный снимок экрана</string>
-    <string name="preview_saved">Сохранено:%1$s</string>
-    <string name="preview_saved_with_originals">Сохранено:%1$s; оригинальный снимок экрана%2$dшт.</string>
+    <string name="preview_saved">Сохранено: %1$s</string>
+    <string name="preview_saved_with_originals">Сохранено: %1$s; оригинальный снимок экрана%2$dшт.</string>
     <string name="preview_save_failed">Сохранение не удалось:%1$s</string>
+    <string name="preview_saved_button">Сохранено</string>
     <string name="preview_draft_saved">Черновик сохранен:%1$s</string>
     <string name="preview_draft_failed">Сохранение черновика не удалось:%1$s</string>
     <string name="c16_crop_title">Обрезать сверху/снизу</string>

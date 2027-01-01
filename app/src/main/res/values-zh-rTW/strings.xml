@@ -185,6 +185,7 @@
     <string name="preview_saved">已儲存：%1$s</string>
     <string name="preview_saved_with_originals">已儲存：%1$s；原始截圖%2$d張</string>
     <string name="preview_save_failed">儲存失敗：%1$s</string>
+    <string name="preview_saved_button">已儲存</string>
     <string name="preview_draft_saved">草稿已儲存：%1$s</string>
     <string name="preview_draft_failed">儲存草稿失敗：%1$s</string>
     <string name="c16_crop_title">裁切頂部/底部</string>

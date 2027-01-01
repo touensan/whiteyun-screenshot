@@ -182,9 +182,10 @@
     <string name="preview_new">Tạo mới</string>
     <string name="preview_save_draft">Lưu nháp</string>
     <string name="preview_save_originals">Đồng thời lưu ảnh chụp gốc</string>
-    <string name="preview_saved">Đã lưu:%1$s</string>
-    <string name="preview_saved_with_originals">Đã lưu:%1$s; ảnh chụp gốc%2$dtấm</string>
+    <string name="preview_saved">Đã lưu: %1$s</string>
+    <string name="preview_saved_with_originals">Đã lưu: %1$s; ảnh chụp gốc%2$dtấm</string>
     <string name="preview_save_failed">Lưu thất bại:%1$s</string>
+    <string name="preview_saved_button">Đã lưu</string>
     <string name="preview_draft_saved">Nháp đã lưu:%1$s</string>
     <string name="preview_draft_failed">Lưu nháp thất bại:%1$s</string>
     <string name="c16_crop_title">Cắt trên/dưới</string>

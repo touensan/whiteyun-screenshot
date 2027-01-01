@@ -182,9 +182,10 @@
     <string name="preview_new">Nieuw maken</string>
     <string name="preview_save_draft">Concept opslaan</string>
     <string name="preview_save_originals">Originele screenshot tegelijk opslaan</string>
-    <string name="preview_saved">Opgeslagen:%1$s</string>
-    <string name="preview_saved_with_originals">Opgeslagen:%1$s; originele screenshot%2$dstuks</string>
+    <string name="preview_saved">Opgeslagen: %1$s</string>
+    <string name="preview_saved_with_originals">Opgeslagen: %1$s; originele screenshot%2$dstuks</string>
     <string name="preview_save_failed">Opslaan mislukt:%1$s</string>
+    <string name="preview_saved_button">Opgeslagen</string>
     <string name="preview_draft_saved">Concept opgeslagen:%1$s</string>
     <string name="preview_draft_failed">Concept opslaan mislukt:%1$s</string>
     <string name="c16_crop_title">Bovenkant/onderkant bijsnijden</string>

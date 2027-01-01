@@ -182,9 +182,10 @@
     <string name="preview_new">Yeni</string>
     <string name="preview_save_draft">Taslak olarak kaydet</string>
     <string name="preview_save_originals">Orijinal ekran görüntüsünü de kaydet</string>
-    <string name="preview_saved">Kaydedildi:%1$s</string>
-    <string name="preview_saved_with_originals">Kaydedildi:%1$s; Orijinal ekran görüntüsü%2$dadet</string>
+    <string name="preview_saved">Kaydedildi: %1$s</string>
+    <string name="preview_saved_with_originals">Kaydedildi: %1$s; Orijinal ekran görüntüsü%2$dadet</string>
     <string name="preview_save_failed">Kaydetme başarısız:%1$s</string>
+    <string name="preview_saved_button">Kaydedildi</string>
     <string name="preview_draft_saved">Taslak kaydedildi:%1$s</string>
     <string name="preview_draft_failed">Taslak kaydetme başarısız:%1$s</string>
     <string name="c16_crop_title">Üst/Alt kırpma</string>
