@@ -70,7 +70,6 @@ public class HistoryActivity extends LocalizedActivity {
         root.addView(scrollView, scrollParams);
 
         setContentView(root);
-        applyActionBarOffset(root, dp(16));
     }
 
     @Override
@@ -94,28 +93,6 @@ public class HistoryActivity extends LocalizedActivity {
             actionBar.setTitle(R.string.c13_history_title);
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
-    }
-
-    private void applyActionBarOffset(View root, int topPadding) {
-        View contentFrame = findViewById(android.R.id.content);
-        int actionBarContainerId = getResources().getIdentifier(
-                "action_bar_container",
-                "id",
-                "android");
-        View actionBarContainer = actionBarContainerId == 0 ? null : findViewById(actionBarContainerId);
-        if (actionBarContainer == null || contentFrame == null) {
-            return;
-        }
-        root.post(() -> {
-            int[] contentLocation = new int[2];
-            int[] actionBarLocation = new int[2];
-            contentFrame.getLocationOnScreen(contentLocation);
-            actionBarContainer.getLocationOnScreen(actionBarLocation);
-            int overlap = Math.max(
-                    0,
-                    actionBarLocation[1] + actionBarContainer.getHeight() - contentLocation[1]);
-            root.setPadding(dp(16), topPadding + overlap, dp(16), dp(16));
-        });
     }
 
     private void loadHistory() {

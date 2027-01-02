@@ -2,9 +2,14 @@ $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $support = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/SupportActivity.java")
+$base = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/LocalizedActivity.java")
 $main = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/MainActivity.java")
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/AndroidManifest.xml")
 $strings = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/res/values/strings.xml")
+
+if (-not $base.Contains("setOnApplyWindowInsetsListener")) {
+    throw "Missing C14 system bar insets"
+}
 
 foreach ($needle in @(
     "class SupportActivity",
@@ -16,7 +21,6 @@ foreach ($needle in @(
     "FLAG_GRANT_READ_URI_PERMISSION",
     "Settings.canDrawOverlays",
     "POST_NOTIFICATIONS",
-    "applyActionBarOffset",
     "ponytail:"
 )) {
     if (-not $support.Contains($needle)) {

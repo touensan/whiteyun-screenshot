@@ -26,8 +26,8 @@ if ($main.Contains("bounds.outHeight / options.inSampleSize > dp(120)")) {
 foreach ($needle in @(
     "previewScroll",
     "updatePreviewSafeArea",
-    "previewScroll.setPadding(0, top, 0, bottom)",
-    "previewScroll.setClipToPadding(true)",
+    "previewScroll.setPadding(0, chromeTop.getHeight(), 0, chromeBottom.getHeight())",
+    "previewScroll.setClipToPadding(false)",
     "chromeBottom.post(this::updatePreviewSafeArea)"
 )) {
     if (-not $preview.Contains($needle)) {

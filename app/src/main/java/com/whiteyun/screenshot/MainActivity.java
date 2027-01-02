@@ -128,7 +128,6 @@ public class MainActivity extends LocalizedActivity {
         }
         setContentView(R.layout.activity_main);
         configureActionBar();
-        applyActionBarOffset();
 
         status = findViewById(R.id.status);
         help = findViewById(R.id.tv_help);
@@ -213,30 +212,6 @@ public class MainActivity extends LocalizedActivity {
         if (actionBar != null) {
             actionBar.setTitle(R.string.app_name);
         }
-    }
-
-    private void applyActionBarOffset() {
-        View container = findViewById(R.id.container);
-        View contentFrame = findViewById(android.R.id.content);
-        // ponytail: keep the native ActionBar; if this platform id disappears, replace it with an in-layout toolbar.
-        int actionBarContainerId = getResources().getIdentifier(
-                "action_bar_container",
-                "id",
-                "android");
-        View actionBarContainer = actionBarContainerId == 0 ? null : findViewById(actionBarContainerId);
-        if (actionBarContainer == null || contentFrame == null) {
-            return;
-        }
-        container.post(() -> {
-            int[] contentLocation = new int[2];
-            int[] actionBarLocation = new int[2];
-            contentFrame.getLocationOnScreen(contentLocation);
-            actionBarContainer.getLocationOnScreen(actionBarLocation);
-            int overlap = Math.max(
-                    0,
-                    actionBarLocation[1] + actionBarContainer.getHeight() - contentLocation[1]);
-            container.setPadding(0, overlap, 0, container.getPaddingBottom());
-        });
     }
 
     @Override

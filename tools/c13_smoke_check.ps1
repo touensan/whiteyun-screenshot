@@ -2,10 +2,15 @@ $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $history = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/HistoryActivity.java")
+$base = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/LocalizedActivity.java")
 $main = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/java/com/whiteyun/screenshot/MainActivity.java")
 $layout = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/res/layout/activity_main.xml")
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/AndroidManifest.xml")
 $strings = Get-Content -Raw -LiteralPath (Join-Path $root "app/src/main/res/values/strings.xml")
+
+if (-not $base.Contains("setOnApplyWindowInsetsListener")) {
+    throw "Missing C13 system bar insets"
+}
 
 foreach ($needle in @(
     "MediaStore.Images.Media.RELATIVE_PATH",
@@ -19,7 +24,6 @@ foreach ($needle in @(
     "PreviewActivity.EXTRA_RESULT_KIND",
     "edit(item)",
     "resolver.delete",
-    "applyActionBarOffset",
     "ponytail:"
 )) {
     if (-not $history.Contains($needle)) {
