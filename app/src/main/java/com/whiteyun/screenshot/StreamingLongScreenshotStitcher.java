@@ -32,6 +32,9 @@ final class StreamingLongScreenshotStitcher {
     private static final int PATH_STABILITY_TOLERANCE = 96;
     private static final int SESSION_PATH_STABILITY_TOLERANCE = 48;
     private static final int SESSION_PATH_MIN_SUPPORT = 3;
+    private static final int PATH_MAX_SCORE_WITHOUT_FULL_SEARCH = 18;
+    private static final int MAX_TRANSIENT_FRAMES = 3;
+    private static final int MAX_GOOD_SCORE = -10;
 
     // Only the first three seams always take the full search. Later seams can use
     // the session trajectory. A missed prediction falls back to the normal queue.
@@ -109,6 +112,19 @@ final class StreamingLongScreenshotStitcher {
         }
         FrameBounds bounds = readBounds(frameFiles);
         SegmentPlan segments = analyze(frameFiles, scrollDeltas, bounds, analyzeProgress);
+        List<File> usable = withoutTransientFrames(frameFiles, segments.plan);
+        if (usable.size() < frameFiles.size()) {
+            int[] usableDeltas = new int[usable.size()];
+            for (int i = 0; scrollDeltas != null && i < usableDeltas.length; i++) {
+                int source = frameFiles.indexOf(usable.get(i));
+                // The distance to a removed frame says nothing about the distance to the one before it.
+                boolean neighbor = i > 0 && frameFiles.indexOf(usable.get(i - 1)) == source - 1;
+                usableDeltas[i] = neighbor && source < scrollDeltas.length ? scrollDeltas[source] : 0;
+            }
+            frameFiles = usable;
+            bounds = readBounds(frameFiles);
+            segments = analyze(frameFiles, usableDeltas, bounds, analyzeProgress);
+        }
         File part = new File(output.getAbsolutePath() + ".part");
         part.delete();
         try {
@@ -194,6 +210,88 @@ final class StreamingLongScreenshotStitcher {
         }
     }
 
+    /**
+     * Leaves out frames taken while the page was not at rest. Android stretches a page that is scrolled past its end;
+     * such a frame fits neither neighbor and would repeat the end of the page.
+     */
+    private static List<File> withoutTransientFrames(
+            List<File> frameFiles,
+            LongScreenshotStitcher.StitchPlan plan) throws IOException {
+        ArrayList<File> usable = new ArrayList<>(frameFiles);
+        int count = frameFiles.size();
+        int[] staticInsets = null;
+        for (int first = 1; first < count; first++) {
+            if (!fitsPoorly(plan, first)) {
+                continue;
+            }
+            // The page is back where it was before: everything since then was movement at its end.
+            int next = Math.min(count - 1, first + MAX_TRANSIENT_FRAMES);
+            while (next > first && !showsSame(frameFiles.get(first - 1), frameFiles.get(next))) {
+                next--;
+            }
+            if (next > first) {
+                usable.removeAll(frameFiles.subList(first, next + 1));
+                Log.i(TAG, "transient frames " + first + ".." + next + " left out, page unchanged");
+                first = next;
+                continue;
+            }
+            // The page end was first seen in motion: the frames around the poor seams fit each other.
+            int last = first;
+            while (last + 1 < count && last - first < MAX_TRANSIENT_FRAMES && fitsPoorly(plan, last + 1)) {
+                last++;
+            }
+            for (next = last; next > first; next--) {
+                if (staticInsets == null) {
+                    staticInsets = detectStaticInsets(frameFiles);
+                }
+                if (fitTogether(frameFiles.get(first - 1), frameFiles.get(next), staticInsets)) {
+                    usable.removeAll(frameFiles.subList(first, next));
+                    Log.i(TAG, "transient frames " + first + ".." + (next - 1) + " left out");
+                    first = next;
+                    break;
+                }
+            }
+        }
+        return usable;
+    }
+
+    private static boolean fitsPoorly(LongScreenshotStitcher.StitchPlan plan, int seam) {
+        return plan.scores[seam] > MAX_GOOD_SCORE;
+    }
+
+    private static boolean showsSame(File first, File second) throws IOException {
+        Bitmap one = decode(first);
+        Bitmap two = null;
+        try {
+            two = decode(second);
+            return LongScreenshotStitcher.isNearDuplicate(one, two);
+        } finally {
+            one.recycle();
+            if (two != null) {
+                two.recycle();
+            }
+        }
+    }
+
+    private static boolean fitTogether(File first, File second, int[] staticInsets) throws IOException {
+        Bitmap previous = decode(first);
+        Bitmap next = null;
+        try {
+            next = decode(second);
+            LongScreenshotStitcher.PreparedFrames prepared = LongScreenshotStitcher.prepareFrames(
+                    Arrays.asList(previous, next), staticInsets[0], staticInsets[1]);
+            prepared.minNewContent = 0;
+            LongScreenshotStitcher.StitchPlan pair =
+                    LongScreenshotStitcher.buildPlan(prepared, true, true, new int[2]);
+            return !pair.manualRequired[1] && !fitsPoorly(pair, 1);
+        } finally {
+            previous.recycle();
+            if (next != null) {
+                next.recycle();
+            }
+        }
+    }
+
     private static SegmentPlan analyze(
             List<File> frameFiles,
             int[] scrollDeltas,
@@ -243,6 +341,12 @@ final class StreamingLongScreenshotStitcher {
                     if (previousFeatures != null && previousFeatures.width == prepared.width) {
                         prepared.features[0] = previousFeatures;
                     }
+                    // The page usually ends before the last swipe does, so that seam does not follow the
+                    // others. In reverse mode it is the first one.
+                    boolean lastSeam = i == count - 1;
+                    if (lastSeam || i == 1) {
+                        prepared.minNewContent = 0;
+                    }
                     int delta = scrollDeltas != null && i < scrollDeltas.length
                             ? Math.max(0, scrollDeltas[i])
                             : 0;
@@ -272,9 +376,19 @@ final class StreamingLongScreenshotStitcher {
                                 + " reason=" + pathPlan.seamMessages[1]);
                     }
                     LongScreenshotStitcher.StitchPlan pairPlan = pathSupported ? pathPlan
-                            : EarlySeams.lookup(frameFiles.get(0), i, prepared.matchRects);
+                            : lastSeam ? null : EarlySeams.lookup(frameFiles.get(0), i, prepared.matchRects);
                     if (pairPlan == null) {
                         pairPlan = LongScreenshotStitcher.buildPlan(prepared, true, true, new int[] {0, delta});
+                    }
+                    if (pathSupported && (lastSeam
+                            || pathPlan.scores[1] > PATH_MAX_SCORE_WITHOUT_FULL_SEARCH)) {
+                        // The path only looks 48 px around the usual overlap and accepts a mediocre match there.
+                        LongScreenshotStitcher.StitchPlan fullPlan =
+                                LongScreenshotStitcher.buildPlan(prepared, true, true, new int[] {0, delta});
+                        if (!fullPlan.manualRequired[1] && fullPlan.scores[1] < pathPlan.scores[1]) {
+                            pairPlan = fullPlan;
+                            pathSupported = false;
+                        }
                     }
                     if (pairPlan.manualRequired[1]
                             && expectedOverlap > 0

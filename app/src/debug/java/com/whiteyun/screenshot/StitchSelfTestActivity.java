@@ -346,6 +346,8 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
             runAmbiguousTranscriptCheck();
             runStreamingCheck(frames, stitched);
             runVeryLongStreamingCheck();
+            runShortLastScrollCheck();
+            runStretchedFrameCheck();
 
             String summary = String.format(
                     Locale.US,
@@ -609,6 +611,102 @@ public final class StitchSelfTestActivity extends LocalizedActivity {
         } finally {
             deleteRecursively(dir);
         }
+    }
+
+    /** The page ends before the last swipe does, so the last scroll is shorter than all scrolls before it. */
+    private void runShortLastScrollCheck() throws Exception {
+        int delta = 250;
+        int seams = 5;
+        StringBuilder failures = new StringBuilder();
+        Bitmap page = buildConversation(seams * delta + CONTENT_HEIGHT + 200);
+        try {
+            for (boolean reverse : new boolean[] {false, true}) {
+                for (int last : new int[] {4, 12, 30, 60, 90, 96, 110, 150, 180, 196, 201, 220, 250}) {
+                    File dir = new File(getCacheDir(), "short-last-scroll-" + System.nanoTime());
+                    check(dir.mkdirs(), "cannot create short-last-scroll dir");
+                    try {
+                        ArrayList<File> files = new ArrayList<>();
+                        int offset = 0;
+                        for (int i = 0; i <= seams; i++) {
+                            if (i > 0) {
+                                offset += i == (reverse ? 1 : seams) ? last : delta;
+                            }
+                            Bitmap frame = buildFrame(page, offset, i);
+                            File file = new File(dir, "frame_" + i + ".png");
+                            StreamingLongScreenshotStitcher.writeFramePng(frame, file);
+                            frame.recycle();
+                            files.add(file);
+                        }
+                        StreamingLongScreenshotStitcher.Result result = StreamingLongScreenshotStitcher.stitch(
+                                files, new int[files.size()], new File(dir, "out.png"), null, null);
+                        int seam = reverse ? 1 : seams;
+                        int error = result.plan.maxOverlaps[seam] - last - result.plan.overlaps[seam];
+                        String summary = (reverse ? "reverse" : "forward") + " last=" + last
+                                + " repeatedRows=" + error
+                                + " score=" + result.plan.scores[seam]
+                                + " manualRequired=" + result.plan.manualRequired[seam];
+                        Log.i(TAG, "LAST_SCROLL " + summary);
+                        if (Math.abs(error) > OVERLAP_TOLERANCE_PX) {
+                            failures.append(summary).append("; ");
+                        }
+                    } finally {
+                        deleteRecursively(dir);
+                    }
+                }
+            }
+        } finally {
+            page.recycle();
+        }
+        check(failures.length() == 0, "short last scroll: " + failures);
+    }
+
+    /** Android stretches a page that is scrolled past its end. A frame taken meanwhile fits no other frame. */
+    private void runStretchedFrameCheck() throws Exception {
+        int delta = 250;
+        int lastDelta = 130;
+        Bitmap page = buildConversation(3 * delta + lastDelta + CONTENT_HEIGHT);
+        StringBuilder failures = new StringBuilder();
+        try {
+            // The page end is first seen at rest, or first seen stretched, once or twice.
+            for (int[] stretched : new int[][] {{0, 0, 0, 0, 0, 20, 0}, {0, 0, 0, 0, 20, 0}, {0, 0, 0, 0, 24, 14, 0},
+                    {0, 0, 0, 0, 0, 12, 24, 0}}) {
+                File dir = new File(getCacheDir(), "stretched-" + System.nanoTime());
+                check(dir.mkdirs(), "cannot create stretched dir");
+                try {
+                    ArrayList<File> files = new ArrayList<>();
+                    int end = 3 * delta + lastDelta;
+                    for (int i = 0; i < stretched.length; i++) {
+                        Bitmap frame = buildFrame(page, Math.min(i * delta, end), 0);
+                        if (stretched[i] > 0) {
+                            Bitmap rest = frame.copy(Bitmap.Config.ARGB_8888, false);
+                            Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+                            new Canvas(frame).drawBitmap(rest,
+                                    new Rect(0, FIXED_TOP + stretched[i], WIDTH, HEIGHT - FIXED_BOTTOM),
+                                    new Rect(0, FIXED_TOP, WIDTH, HEIGHT - FIXED_BOTTOM), smooth);
+                            rest.recycle();
+                        }
+                        File file = new File(dir, "frame_" + i + ".png");
+                        StreamingLongScreenshotStitcher.writeFramePng(frame, file);
+                        frame.recycle();
+                        files.add(file);
+                    }
+                    StreamingLongScreenshotStitcher.Result result = StreamingLongScreenshotStitcher.stitch(
+                            files, new int[files.size()], new File(dir, "out.png"), null, null);
+                    String summary = java.util.Arrays.toString(stretched)
+                            + " repeatedRows=" + (result.height - HEIGHT - end)
+                            + " scores=" + java.util.Arrays.toString(result.plan.scores);
+                    Log.i(TAG, "STRETCH " + summary);
+                    if (Math.abs(result.height - HEIGHT - end) > OVERLAP_TOLERANCE_PX) {
+                        failures.append(summary).append("; ");
+                    }
+                } finally {
+                    deleteRecursively(dir);
+                }
+            }
+        } finally {
+            page.recycle();
+        }
+        check(failures.length() == 0, "stretched frame: " + failures);
     }
 
     private void runVeryLongStreamingCheck() throws Exception {

@@ -771,9 +771,9 @@ final class LongScreenshotStitcher {
         return Math.min(previous.height(), next.height());
     }
 
-    private static int maxSearchOverlap(Rect previous, Rect next, boolean autoMode, int expectedOverlap) {
+    private static int maxSearchOverlap(PreparedFrames prepared, Rect previous, Rect next) {
         // ponytail: hand swipes have no fixed distance; keep the full safe search range and use mode targets only as soft ranking priors.
-        return Math.max(0, maxOverlap(previous, next) - MIN_NEW_CONTENT_AFTER_OVERLAP);
+        return Math.max(0, maxOverlap(previous, next) - prepared.minNewContent);
     }
 
     private static int estimateScrollDelta(PreparedFrames prepared, int seamIndex, int fullOverlap) {
@@ -781,7 +781,7 @@ final class LongScreenshotStitcher {
         FrameFeatures next = featuresFor(prepared, seamIndex);
         Rect previousContent = prepared.matchRects[seamIndex - 1];
         Rect nextContent = prepared.matchRects[seamIndex];
-        int maxSearchOverlap = maxSearchOverlap(previousContent, nextContent, true, -1);
+        int maxSearchOverlap = maxSearchOverlap(prepared, previousContent, nextContent);
         int minOverlap = Math.min(
                 Math.max(96, fullOverlap / AUTO_MIN_OVERLAP_DIVISOR),
                 maxSearchOverlap);
@@ -822,7 +822,7 @@ final class LongScreenshotStitcher {
 
         int delta = fullOverlap - bestOverlap;
         // ponytail: cheap translation estimate for apps that omit scroll deltas; use a feature pyramid if parallax feeds appear.
-        return delta >= MIN_NEW_CONTENT_AFTER_OVERLAP ? delta : 0;
+        return delta >= prepared.minNewContent ? delta : 0;
     }
 
     private static int scoreFastOverlap(
@@ -865,7 +865,7 @@ final class LongScreenshotStitcher {
         FrameFeatures previousFeatures = featuresFor(prepared, seamIndex - 1);
         FrameFeatures nextFeatures = featuresFor(prepared, seamIndex);
         int fullOverlap = maxOverlap(previousContent, nextContent);
-        int maxSearchOverlap = maxSearchOverlap(previousContent, nextContent, autoMode, expectedOverlap);
+        int maxSearchOverlap = maxSearchOverlap(prepared, previousContent, nextContent);
         int minOverlap = Math.min(
                 autoMode
                         ? Math.max(96, fullOverlap / AUTO_MIN_OVERLAP_DIVISOR)
@@ -895,7 +895,7 @@ final class LongScreenshotStitcher {
         if (isNearDuplicate(previous, next)
                 && samePositionScore <= NO_MOVEMENT_SCORE_THRESHOLD
                 && (expectedOverlap < 0
-                        || fullOverlap - expectedOverlap < MIN_NEW_CONTENT_AFTER_OVERLAP)) {
+                        || fullOverlap - expectedOverlap < prepared.minNewContent)) {
             // ponytail: no-movement seams are full-overlap skips; revisit if frame ordering becomes editable.
             return new OverlapResult(
                     fullOverlap,
@@ -1887,6 +1887,8 @@ final class LongScreenshotStitcher {
         final Rect[] matchRects;
         final FrameFeatures[] features;
         final int width;
+        /** Smallest scroll distance that is searched for. The end of a page can stop a swipe after a few rows. */
+        int minNewContent = MIN_NEW_CONTENT_AFTER_OVERLAP;
 
         PreparedFrames(List<Bitmap> frames, Rect[] contentRects, Rect[] matchRects, int width) {
             this.frames = frames;
