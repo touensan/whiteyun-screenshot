@@ -252,6 +252,7 @@ public class HistoryActivity extends LocalizedActivity {
         Button delete = smallButton(R.string.c13_history_delete);
         delete.setOnClickListener(view -> confirmDelete(item));
         actionRow.addView(delete, actionButtonParams());
+        ButtonLabels.shareWidth(actionRow);
         detail.addView(actionRow, matchWrapParams(0));
 
         row.addView(detail, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -260,9 +261,9 @@ public class HistoryActivity extends LocalizedActivity {
 
     private Button smallButton(int labelRes) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(labelRes);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        ButtonLabels.singleLine(button);
         return button;
     }
 

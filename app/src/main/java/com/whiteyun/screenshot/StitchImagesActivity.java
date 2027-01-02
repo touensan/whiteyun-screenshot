@@ -528,7 +528,8 @@ public class StitchImagesActivity extends LocalizedActivity {
         }
 
         if (allowReorder) {
-            Button crop = smallButton(R.string.c16_crop_title);
+            Button crop = smallButton(R.string.preview_edit);
+            crop.setContentDescription(getString(R.string.c16_crop_title));
             crop.setOnClickListener(view -> openImageCropEditor(index));
             LinearLayout.LayoutParams cropParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1242,15 +1243,19 @@ public class StitchImagesActivity extends LocalizedActivity {
 
     private Button actionButton(int labelRes) {
         Button button = new Button(this);
-        button.setAllCaps(false);
         button.setText(labelRes);
+        ButtonLabels.singleLine(button);
         return button;
     }
 
     private Button smallButton(int labelRes) {
         Button button = actionButton(labelRes);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        ButtonLabels.singleLine(button);
         button.setMinWidth(dp(52));
+        button.setMinimumWidth(dp(52));
+        // Two of these share a row with the picture name: a long label must not push it away.
+        button.setMaxWidth(dp(104));
         return button;
     }
 

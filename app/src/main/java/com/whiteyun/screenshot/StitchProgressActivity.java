@@ -144,16 +144,19 @@ public class StitchProgressActivity extends LocalizedActivity {
 
         background = new Button(this);
         background.setText(R.string.c52_stitch_queue_view);
+        ButtonLabels.singleLine(background);
         background.setOnClickListener(view -> openQueue());
         actions.addView(background, buttonParams());
 
         cancel = new Button(this);
         cancel.setText(R.string.c31_stitch_cancel);
+        ButtonLabels.singleLine(cancel);
         cancel.setOnClickListener(view -> sendServiceAction(CaptureService.ACTION_STITCH_CANCEL));
         actions.addView(cancel, buttonParams());
 
         retry = new Button(this);
         retry.setText(R.string.c31_stitch_retry);
+        ButtonLabels.singleLine(retry);
         retry.setOnClickListener(view -> {
             retry.setEnabled(false);
             sendServiceAction(CaptureService.ACTION_STITCH_RETRY);

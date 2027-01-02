@@ -159,7 +159,7 @@
     <string name="c52_stitch_queue_retry">Перезарядка</string>
     <string name="c52_stitch_queue_open">Проверьте результаты</string>
     <string name="c52_stitch_queue_entry">Сшить вместе очередь задач</string>
-    <string name="c52_stitch_queue_view">Просмотр очереди задач</string>
+    <string name="c52_stitch_queue_view">Очередь</string>
     <string name="c52_stitch_queue_entry_summary">Автоматически входит в бэкенд; после завершения вы можете просмотреть или попробовать снова здесь</string>
     <string name="c52_stitch_queue_preparing">Организовываю только что снятое видео, сразу присоединяюсь к очереди заданий...</string>
     <string name="c52_stitch_notifications_title">Уведомление о завершении соединения бэкэнда</string>
@@ -175,7 +175,7 @@
     <string name="preview_back">Возвращение</string>
     <string name="preview_edit">Монтаж</string>
     <string name="preview_hide_tools">Убери</string>
-    <string name="preview_save">Сохранить в свой альбом</string>
+    <string name="preview_save">Сохранить</string>
     <string name="preview_discard">Отбрасывать</string>
     <string name="preview_browse">Просматривать</string>
     <string name="preview_share">Делиться</string>
@@ -206,8 +206,8 @@
     <string name="c5_status_failed">Объединение нескольких изображений не удалось:%1$s</string>
     <string name="c5_status_memory_limit">Изображение слишком большое, уменьшите количество или предварительно сожмите снимки экрана</string>
     <string name="c5_image_row">%1$d.%2$s</string>
-    <string name="c5_move_up">Переместить вверх</string>
-    <string name="c5_move_down">Переместить вниз</string>
+    <string name="c5_move_up">Вверх</string>
+    <string name="c5_move_down">Вниз</string>
     <string name="c5_seam_idle">Шов нуждается в анализе</string>
     <string name="c5_seam_label">Лист%1$d-%2$d: обрезать верхнюю часть листа%2$dна%3$dпикселей, оценка%4$d</string>
     <string name="c5_previous_seam">Предыдущий</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Сохранить в свой альбом</string>
     <string name="auto_save_title">Автосохранение длинных снимков</string>
     <string name="auto_save_body">Сохранять в галерею после склейки. Если нужно проверить стыки, останется только черновик.</string>
     <string name="auto_save_done">Снимок сохранён в галерее</string>

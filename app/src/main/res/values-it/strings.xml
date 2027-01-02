@@ -159,7 +159,7 @@
     <string name="c52_stitch_queue_retry">Ricarica</string>
     <string name="c52_stitch_queue_open">Visualizza risultati</string>
     <string name="c52_stitch_queue_entry">Coda attività di unione</string>
-    <string name="c52_stitch_queue_view">Visualizza coda attività</string>
+    <string name="c52_stitch_queue_view">Vedi coda</string>
     <string name="c52_stitch_queue_entry_summary">Entra automaticamente in background, una volta completato puoi visualizzare o riprovare qui</string>
     <string name="c52_stitch_queue_preparing">Organizzando le schermate appena catturate, verranno aggiunte alla coda attività a breve…</string>
     <string name="c52_stitch_notifications_title">Promemoria completamento unione in background</string>
@@ -468,6 +468,7 @@
     <string name="quick_tile_add">Add to Quick Settings</string>
     <string name="quick_tile_ready">The Capture screenshot tile is ready.</string>
     <string name="quick_tile_not_added">Could not add the tile (result code %1$d). You can still add it from the Quick Settings edit page.</string>
+    <string name="auto_save_switch">Salva nell\'album</string>
     <string name="auto_save_title">Salvataggio automatico delle schermate lunghe</string>
     <string name="auto_save_body">Salva nella galleria dopo la composizione. Se ci sono giunzioni da verificare, conserva solo la bozza.</string>
     <string name="auto_save_done">Schermata salvata nella galleria</string>
